@@ -3,6 +3,7 @@
 from collections.abc import Callable, Iterable
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from contextvars import copy_context
+from multiprocessing import get_context
 from typing import Protocol, runtime_checkable
 
 type Done = Callable[[], None] | None
@@ -58,7 +59,8 @@ class Process:
         self.workers = workers
 
     def map[T, R](self, fn: Callable[[T], R], items: Iterable[T], on_done: Done = None) -> list[R]:
-        with ProcessPoolExecutor(max_workers=self.workers) as pool:
+        # forkserver on every Python (3.14 made it the Linux default): forking a threaded process can deadlock
+        with ProcessPoolExecutor(max_workers=self.workers, mp_context=get_context("forkserver")) as pool:
             return _collect([pool.submit(fn, item) for item in items], on_done)
 
     def __repr__(self) -> str:

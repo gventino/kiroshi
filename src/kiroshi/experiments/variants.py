@@ -1,5 +1,7 @@
 """Variants: a pipeline with some flags switched and some parameters changed."""
 
+from __future__ import annotations
+
 from collections.abc import Mapping, Sequence
 from itertools import product as cartesian
 from typing import Any

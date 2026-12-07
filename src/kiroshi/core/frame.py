@@ -1,5 +1,7 @@
 """`Frame`: the immutable context that travels through a pipeline."""
 
+from __future__ import annotations
+
 from typing import Any, Self
 
 import numpy as np

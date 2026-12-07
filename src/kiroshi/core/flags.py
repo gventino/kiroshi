@@ -1,5 +1,7 @@
 """`Flags`: which flagged nodes are switched on."""
 
+from __future__ import annotations
+
 import os
 from collections.abc import Mapping
 from typing import Self

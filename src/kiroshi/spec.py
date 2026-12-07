@@ -38,11 +38,13 @@ transitions:
 ```
 """
 
+from __future__ import annotations
+
 from collections.abc import Callable
 from importlib import import_module
 from itertools import pairwise
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Self, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -54,6 +56,8 @@ from kiroshi.core.parallel import Parallel
 from kiroshi.core.step import FunctionStep
 
 _REGISTRY: dict[str, FunctionStep] = {}
+Registrable = TypeVar("Registrable", bound=Callable[..., Any])
+"""A step or a function (a module-level variable, so the API docs can resolve it)."""
 _FUNCTIONS: dict[str, Callable[..., Any]] = {}
 _GUARDS: dict[str, Guard] = {}
 _OPS_PREFIX = "kiroshi.ops."
@@ -67,7 +71,7 @@ _MERGES: dict[str, merge.Merge] = {
 }
 
 
-def register[T: Callable[..., Any]](item: T, name: str | None = None) -> T:
+def register(item: Registrable, name: str | None = None) -> Registrable:  # noqa: UP047 - see Registrable
     """Makes a `@ko.step` step or a plain function usable as `op` in specs (also works as a decorator).
 
     A plain function is wrapped like `ko.apply(function, **args)` with the spec's `inputs` and `into`.

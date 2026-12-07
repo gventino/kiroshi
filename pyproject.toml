@@ -3,7 +3,7 @@ name = "kiroshi-optics"
 version = "0.0.1"
 description = "Opinionated, typed image processing on top of OpenCV, NumPy and matplotlib: pipelines as state machines, feature flags and experiments."
 readme = "README.md"
-requires-python = ">=3.15"
+requires-python = ">=3.13"
 authors = [{ name = "Gustavo Ventino" }]
 dependencies = [
     "numpy>=2.5",
@@ -28,6 +28,7 @@ dev = [
     "pyright>=1.1",
     "xenon>=0.9",
     "pandas-stubs>=3.1.2.261202",
+    "pdoc>=16.0.0",
 ]
 
 [build-system]
@@ -39,7 +40,7 @@ module-name = "kiroshi"
 
 [tool.ruff]
 line-length = 120
-target-version = "py315"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "RUF", "C4", "PTH", "RET", "PL"]
@@ -50,7 +51,7 @@ ignore = ["PLR2004"]  # magic numbers in tests and small helpers are reviewed ca
 
 [tool.pyright]
 include = ["src", "tests", "demo"]
-pythonVersion = "3.15"
+pythonVersion = "3.13"
 typeCheckingMode = "strict"
 
 [tool.pytest.ini_options]

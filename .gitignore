@@ -8,3 +8,5 @@ dist/
 build/
 .coverage
 demo/output/
+.venv-*/
+site/

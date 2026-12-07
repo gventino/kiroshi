@@ -533,12 +533,14 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
    - **OpenCV T-API** (`cv2.UMat`, OpenCL): runs on integrated Intel/AMD GPUs too, so it could be tested on a laptop. It covers the `cv2` functions `ops` already wraps, but only those: NumPy code paths stay on the CPU.
 3. Dispatch per operation: `ops` functions look at the input array type (NumPy, CuPy, `UMat`) and call the matching implementation; an operation without one copies to the host, runs on the CPU and records the transfer in the trace, so slow paths are visible.
 4. `ko.context(backend="cupy")` moves the root frame to the device once and `io`/`viz` move results back, so pipelines and steps written today keep working unchanged.
-5. CI: the NumPy path keeps running everywhere; GPU tests are marked and run only on a machine that has the device.
+5. Tests: the NumPy path keeps running everywhere; GPU tests are marked and run only on a machine that has the device.
 
 ## 11. Tooling
 
-- Python 3.15, managed with `uv` (`pyproject.toml`, `uv.lock`).
-- `ruff` (format and lint), `pyright` in strict mode, `pytest` with `hypothesis` for the core invariants, `radon` with a complexity limit of A.
+- Python 3.13 or newer (developed on 3.15), managed with `uv` (`pyproject.toml`, `uv.lock`).
+- CI runs locally, not on a hosted service: `just check` runs lint, types, complexity, the tests on 3.13, 3.14 and 3.15, the synthetic demos as smoke tests and the docs build.
+- API reference generated with `pdoc` (`just docs`); the demos are the tutorials.
+- `ruff` (format and lint), `pyright` in strict mode, `pytest` with `hypothesis` for the core invariants, `xenon` (radon) with a complexity limit of A.
 - Distribution: the name `kiroshi` is already taken on PyPI; the publishable package would be `kiroshi-optics`, imported as `kiroshi`.
 - Dependencies: `numpy`, `opencv-python-headless`, `scikit-image`, `pydantic`, `pandas`, `matplotlib`; `seaborn`, `scipy`, `pyyaml` and `imageio` as extras (`kiroshi[seaborn]`, `kiroshi[stats]`, `kiroshi[yaml]`, `kiroshi[anim]`).
 
@@ -546,11 +548,11 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 
 | Phase | Deliverable |
 | --- | --- |
-| 0 | Skeleton with `uv`, CI (lint, types, complexity, tests), this document (done) |
+| 0 | Skeleton with `uv`, local CI (lint, types, complexity, tests), this document (done) |
 | 1 | Core: `Frame`, `Params`, `@step`, `Machine`, `Pipeline`, `Parallel` (merge policies), `Flags`, `Trace`, `run`, `context`, `flags_of`, `to_mermaid`; serial and thread executors (done) |
 | 2 | `types`, `array`, `io`, datasets, `ops` (by task, section 8.1) with `ko.apply`, `metrics`, `viz` (matplotlib and seaborn, trails, GIFs), process executor, `run_batch`, memory and disk caches (done) |
 | 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics, `ko.configure`; YAML/JSON `PipelineSpec` (done) |
-| 4 | MP4 animations, API documentation and release |
+| 4 | MP4 animations, API documentation (done); release |
 | later | GPU backends (section 10), once there is hardware to test them |
 | done | Port of the PDI project's final pipeline as an acceptance test (`demo/`): masks and shape measures identical on the 100 validation images |
 

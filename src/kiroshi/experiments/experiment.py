@@ -1,5 +1,7 @@
 """`Experiment`: evaluates variants of a pipeline on a dataset; `ResultTable`: the results and their statistics."""
 
+from __future__ import annotations
+
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import partial
 from pathlib import Path

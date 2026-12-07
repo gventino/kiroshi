@@ -1,5 +1,7 @@
 """Exceptions raised by kiroshi."""
 
+from __future__ import annotations
+
 
 class KiroshiError(Exception):
     """Base class for every kiroshi error."""

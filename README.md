@@ -67,8 +67,18 @@ ko.viz.animate(ko.trace(segment, frame), "segment.gif")  # or as a GIF
 
 Requires [uv](https://docs.astral.sh/uv/) and [just](https://just.systems/).
 
+Python 3.13 or newer. The project's own environment uses 3.15.
+
 ```bash
 uv sync --all-extras   # creates .venv with Python 3.15 and every optional dependency
-just check             # format, lint, types (pyright strict), complexity and tests
+just check             # the whole CI, locally (below)
 just fmt               # format and autofix
+just docs              # API reference in site/ (pdoc)
 ```
+
+There is no hosted CI: `just check` is the CI and runs before every commit. It runs format and lint
+(ruff), types (pyright strict), complexity (xenon, every block A), the tests on 3.15 and then on 3.13 and
+3.14 (each in its own `.venv-3.x`), the two demos that make their own data, and the docs build.
+
+The [demos](demo/README.md) double as tutorials; [docs/index.md](docs/index.md) says in which order to
+read them.

@@ -1,5 +1,7 @@
 """Segmentation metrics from boolean masks: pixel confusion counts, overlap scores and HD95."""
 
+from __future__ import annotations
+
 from collections.abc import Callable, Mapping, Sequence
 
 import cv2

@@ -1,5 +1,7 @@
 """`Trace`: a hierarchical record of what ran, with each node's output frame and duration."""
 
+from __future__ import annotations
+
 from collections.abc import Iterator
 from contextvars import ContextVar
 from dataclasses import dataclass, field

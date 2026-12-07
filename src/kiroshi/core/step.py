@@ -1,5 +1,7 @@
 """`@step`: turns a plain function into a pipeline node."""
 
+from __future__ import annotations
+
 from collections.abc import Callable, Sequence
 from importlib import import_module
 from typing import Any, NamedTuple, overload
@@ -133,7 +135,7 @@ def _reference(fn: Callable[..., Frame]) -> Callable[..., Frame] | _Reference:
     """(module, qualname) if that name resolves to this function or to a step wrapping it; else the function."""
     try:
         target = _resolve(fn.__module__, fn.__qualname__)
-    except AttributeError, ImportError:
+    except (AttributeError, ImportError):
         return fn
     return _Reference(fn.__module__, fn.__qualname__) if _unwrap(target) is fn else fn
 

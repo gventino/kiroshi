@@ -1,5 +1,7 @@
 """`ko.apply`: any array function as a pipeline step, reading and writing frame fields."""
 
+from __future__ import annotations
+
 import inspect
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
@@ -129,7 +131,7 @@ def _check_signature(fn: Callable[..., Any], inputs: int, kwargs: Mapping[str, A
     """Fails if `fn` cannot take `inputs` positional values plus `kwargs` (`partial`: more inputs may come)."""
     try:
         signature = inspect.signature(fn)
-    except TypeError, ValueError:  # builtins without a signature: nothing to check
+    except (TypeError, ValueError):  # builtins without a signature: nothing to check
         return
     placeholders: Sequence[None] = [None] * inputs
     try:

@@ -1,8 +1,11 @@
-"""kiroshi: opinionated, typed image processing on top of OpenCV, NumPy and matplotlib."""
+"""kiroshi: opinionated, typed image processing on top of OpenCV, NumPy and matplotlib.
+
+.. include:: ../../docs/index.md
+"""
 
 from importlib.metadata import version
 
-from kiroshi import array, cache, errors, exec, experiments, io, metrics, ops, tables, viz
+from kiroshi import array, cache, errors, exec, experiments, io, metrics, ops, spec, tables, viz
 from kiroshi.api import run, run_batch, trace, trace_batch
 from kiroshi.cache import DiskCache, MemoryCache
 from kiroshi.core import merge, wiring
@@ -97,6 +100,7 @@ __all__ = [
     "replace_node",
     "run",
     "run_batch",
+    "spec",
     "spec_of",
     "step",
     "tables",
