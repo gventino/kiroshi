@@ -1,0 +1,454 @@
+# kiroshi: design plan
+
+A framework for digital image processing projects. It does not reimplement image operations. It wraps OpenCV, NumPy, scikit-image and matplotlib/seaborn behind one cohesive API and gives the project its structure: pipelines as state machines, steps switched on and off by feature flags, batch and parallel execution, step-by-step tracing and experiments (grid search, ablation, sensitivity).
+
+The motivation comes from a skin lesion segmentation project (the PDI repo). Each part started as loose notebooks and was later reorganized into a state machine, a single context object, experiments as classes and batch evaluation. kiroshi is that organization from day one.
+
+```python
+import kiroshi as ko
+```
+
+## 1. Goals and non-goals
+
+**Goals**
+
+- Write an image processing pipeline as a list of small functions with validated parameters.
+- Switch any step on or off through configuration, without touching code, and get ablation studies for free.
+- See what each step did (traces, figures, GIFs) without plotting code inside the pipeline.
+- Run the same pipeline on one image, on a batch in parallel, or over an experiment grid.
+- One operations API on top of OpenCV, NumPy and scikit-image, with fixed conventions (color order, dtypes, masks).
+- Pick the plotting backend: matplotlib or seaborn.
+
+**Non-goals (for now)**
+
+- Reimplementing algorithms that OpenCV and scikit-image already provide.
+- Distributed orchestration (Prefect, Airflow). The target is one machine with many cores.
+- GPU: deferred to phase 4, but the backend interface exists from the start (section 10).
+- Neural networks.
+
+## 2. Principles
+
+1. **Functions first.** A step is a function `(Frame, Params) -> Frame` registered with `@ko.step`. No subclassing of a `State` base class.
+2. **Composition over inheritance.** Pipelines, machines and parallel branches are all `Node`s and nest freely. Extra behavior (caching, tracing, flags) is added through wrappers and observers, not subclasses.
+3. **Protocols over hierarchies.** Contracts are `typing.Protocol`s (`Node`, `Executor`, `Plotter`, `Metric`, `Dataset`). Any object that satisfies the contract works.
+4. **Pydantic for configuration, dataclasses for data.** Parameters, flags and pipeline specs are frozen pydantic models: validated, serializable to JSON/YAML and comparable. Images travel in a `Frame` (a frozen dataclass), because validating `ndarray`s at every step would be expensive.
+5. **Immutability.** Every step returns a new `Frame`; nothing is modified in place. That makes tracing and parallelism safe.
+6. **Fixed conventions.** Images are RGB `uint8` or `float32` in [0, 1]; masks are `bool`; coordinates are `(x, y)`. Conversions to and from OpenCV (BGR, 0/255) happen only at the edges (`io` and `ops`).
+7. **Idiomatic Python.** `pathlib`, `functools`, context managers, useful `__repr__`s, no metaclass magic.
+
+## 3. Package layout
+
+```text
+src/kiroshi/
+├── __init__.py          public API: step, Params, Frame, Pipeline, Machine, Parallel, run, ...
+├── core/
+│   ├── frame.py         Frame (immutable context)
+│   ├── params.py        Params (pydantic base) and Flags
+│   ├── step.py          @step, FunctionStep
+│   ├── machine.py       Machine, Transition, Pipeline (linear sugar)
+│   ├── parallel.py      Parallel (fork/join) and merge policies
+│   ├── trace.py         Trace, TraceEvent, Observer
+│   └── spec.py          PipelineSpec: pipeline <-> JSON/YAML
+├── ops/                 the cohesive wrapper over the libraries
+│   ├── color.py         conversions and channels (rgb, hsv, lab, gray)
+│   ├── filters.py       gaussian, median, bilateral
+│   ├── morph.py         opening, closing, black-hat, structuring elements
+│   ├── threshold.py     Otsu, adaptive, region growing
+│   ├── regions.py       connected components, hole filling, region selection
+│   ├── contour.py       extraction, resampling, smoothing (Fourier, gaussian)
+│   ├── geometry.py      resize, standardization, crop
+│   └── inpaint.py       Telea, Navier-Stokes
+├── io.py                read/write with conversions; ImageFolder, PairedFolder
+├── metrics.py           Dice, Jaccard, pixel confusion matrix, HD95
+├── exec.py              Executor: Serial, Thread, Process; run and run_batch
+├── cache.py             prefix cache (memory and disk)
+├── experiments/
+│   ├── variants.py      grid, ablation, sensitivity -> lists of Variant
+│   ├── experiment.py    Experiment (itself a Machine) and ResultTable
+│   └── stats.py         bootstrap CI, Wilcoxon, Holm
+├── viz/
+│   ├── plotter.py       Plotter protocol; MatplotlibPlotter, SeabornPlotter; use()
+│   ├── views.py         overlay, image grid, trace trail
+│   └── animate.py       Trace -> GIF/MP4
+└── backend.py           Backend (NumPy today; CuPy in phase 4)
+```
+
+## 4. Entities
+
+```mermaid
+classDiagram
+    direction LR
+
+    class Frame {
+        <<dataclass, frozen>>
+        +image: ndarray
+        +layers: Mapping~str, ndarray~
+        +meta: Mapping~str, Any~
+        +with_image(image) Frame
+        +with_layer(name, array) Frame
+        +get(name) ndarray
+    }
+
+    class Params {
+        <<pydantic, frozen>>
+        +model_dump() dict
+        +replace(**changes) Params
+    }
+
+    class Node {
+        <<Protocol>>
+        +name: str
+        +flag: str | None
+        +__call__(frame) Frame
+    }
+
+    class FunctionStep {
+        +fn: Callable
+        +params: Params
+        +configure(**changes) FunctionStep
+    }
+
+    class Machine {
+        +nodes: dict~str, Node~
+        +transitions: list~Transition~
+        +initial: str
+        +finals: set~str~
+        +validate(deep) Machine
+        +to_mermaid(deep) str
+    }
+
+    class Pipeline {
+        <<factory>>
+        +linear(nodes, name) Machine
+    }
+
+    class Transition {
+        <<pydantic, frozen>>
+        +source: str
+        +target: str
+        +guard: Guard | None
+    }
+
+    class Guard {
+        <<Protocol>>
+        +__call__(frame) bool
+    }
+
+    class Parallel {
+        +branches: dict~str, Node~
+        +merge: Merge
+    }
+
+    class Merge {
+        <<Protocol>>
+        +__call__(frame, results) Frame
+    }
+
+    class Flags {
+        <<pydantic, frozen>>
+        +enabled: Mapping~str, bool~
+        +is_on(flag) bool
+        +toggle(flag) Flags
+    }
+
+    class RunContext {
+        +flags: Flags
+        +observers: list~Observer~
+        +cache: Cache | None
+        +executor: Executor
+    }
+
+    class Trace {
+        +events: list~TraceEvent~
+        +flat() list~TraceEvent~
+        +tree() TraceEvent
+    }
+
+    class TraceEvent {
+        +path: tuple~str~
+        +frame: Frame
+        +seconds: float
+        +skipped: bool
+        +children: list~TraceEvent~
+    }
+
+    class Observer {
+        <<Protocol>>
+        +on_enter(path, frame)
+        +on_exit(path, frame)
+    }
+
+    class Executor {
+        <<Protocol>>
+        +map(fn, items) Iterator
+    }
+
+    class Cache {
+        +key(path, frame, params) str
+        +get(key) Frame | None
+        +put(key, frame)
+    }
+
+    class Dataset {
+        <<Protocol>>
+        +__iter__() Iterator~Sample~
+        +__len__() int
+    }
+
+    class Sample {
+        <<dataclass, frozen>>
+        +id: str
+        +frame: Frame
+        +reference: ndarray | None
+    }
+
+    class Metric {
+        <<Protocol>>
+        +name: str
+        +__call__(pred, ref) float
+    }
+
+    class Variant {
+        <<pydantic, frozen>>
+        +label: str
+        +flags: Flags
+        +overrides: Mapping~str, Params~
+    }
+
+    class Experiment {
+        +pipeline: Node
+        +variants: list~Variant~
+        +metrics: list~Metric~
+        +run(dataset) ResultTable
+    }
+
+    class ResultTable {
+        +df: DataFrame
+        +summary() DataFrame
+        +compare(a, b) DataFrame
+        +save(path)
+    }
+
+    class Plotter {
+        <<Protocol>>
+        +image(ax, array)
+        +overlay(ax, image, mask)
+        +lines(ax, df, x, y, hue)
+        +bars(ax, df, x, y)
+    }
+
+    class Backend {
+        <<Protocol>>
+        +xp: module
+        +to_device(array)
+        +to_host(array)
+    }
+
+    Node <|.. FunctionStep
+    Node <|.. Machine
+    Node <|.. Parallel
+    FunctionStep o-- Params
+    Machine o-- Node : contains (nestable)
+    Machine o-- Transition
+    Transition --> Guard
+    Parallel o-- Node : branches
+    Parallel --> Merge
+    Pipeline ..> Machine : builds
+    Node ..> Frame : Frame -> Frame
+    RunContext o-- Flags
+    RunContext o-- Observer
+    RunContext o-- Cache
+    RunContext o-- Executor
+    Trace ..|> Observer
+    Trace o-- TraceEvent
+    Dataset o-- Sample
+    Sample o-- Frame
+    Experiment o-- Node
+    Experiment o-- Variant
+    Experiment o-- Metric
+    Experiment ..> Dataset
+    Experiment ..> ResultTable
+    Variant o-- Flags
+    Executor <|.. SerialExecutor
+    Executor <|.. ThreadExecutor
+    Executor <|.. ProcessExecutor
+    Plotter <|.. MatplotlibPlotter
+    Plotter <|.. SeabornPlotter
+    Backend <|.. NumpyBackend
+    Backend <|.. CupyBackend
+```
+
+The realization arrows (`<|..`) are protocols, not inheritance: `FunctionStep`, `Machine` and `Parallel` only need `name`, `flag` and `__call__`. The only real base classes are `Params`, `Flags`, `Variant` and `Transition`, all `pydantic.BaseModel`s.
+
+## 5. The API in use
+
+### 5.1. Steps
+
+```python
+from pydantic import Field
+
+import kiroshi as ko
+from kiroshi import ops
+
+
+class Smooth(ko.Params):
+    sigma: float = Field(8.0, gt=0)
+
+
+@ko.step(params=Smooth, flag="smooth_channel")
+def smooth_channel(frame: ko.Frame, p: Smooth) -> ko.Frame:
+    return frame.with_layer("channel", ops.filters.gaussian(frame.get("channel"), p.sigma))
+
+
+@ko.step  # no parameters and no flag: always runs
+def otsu(frame: ko.Frame) -> ko.Frame:
+    return frame.with_layer("mask", ops.threshold.otsu(frame.get("channel")))
+```
+
+`@ko.step` returns a `FunctionStep`: calling it with a `Frame` runs the function with the default parameters, and `smooth_channel.configure(sigma=4)` returns another step with new (pydantic-validated) parameters.
+
+### 5.2. Pipelines, sub-pipelines and parallel branches
+
+```python
+refine = ko.Pipeline.linear(
+    [ops.morph.opening(9), ops.morph.closing(9), ops.regions.fill_holes(), ops.regions.select("central")],
+    name="refine",
+)
+
+pipeline = ko.Pipeline.linear(
+    [
+        ops.geometry.standardize(1024),
+        remove_hair,                       # a step
+        ops.color.channel("s"),
+        smooth_channel,
+        otsu,
+        refine,                            # a sub-machine used as a step
+        ko.Parallel(                       # branches over the same Frame, merged at the end
+            {"asymmetry": asymmetry, "border": border_irregularity},
+            merge=ko.merge.layers,
+        ),
+    ],
+    name="segmentation",
+)
+```
+
+Beyond linear pipelines, `Machine` accepts guarded transitions (`machine.add_transition("otsu", "region_growing", when=lambda f: f.meta["contrast"] < 20)`), like the state machine engine in the PDI project.
+
+### 5.3. Running, flags and tracing
+
+```python
+frame = ko.io.read("lesion.jpg")
+
+result = pipeline(frame)                                   # runs everything
+result = ko.run(pipeline, frame, flags={"smooth_channel": False})
+
+trace = ko.trace(pipeline, frame)                          # transparent tracing
+for event in trace.flat():                                 # includes the steps inside "refine"
+    print(" / ".join(event.path), f"{event.seconds:.3f}s")
+
+ko.viz.use("seaborn")                                      # or "matplotlib"
+ko.viz.trail(trace, layers=["mask"])                       # step-by-step figure
+ko.viz.animate(trace, "pipeline.gif")
+```
+
+A disabled step becomes the identity and shows up in the trace with `skipped=True`.
+
+### 5.4. Batches and parallelism
+
+```python
+dataset = ko.io.PairedFolder("data/images", "data/masks", reference_suffix="_segmentation.png")
+
+results = ko.run_batch(pipeline, dataset, executor=ko.exec.Process(workers=8), cache="disk")
+```
+
+The executor is swappable: `Serial` (debugging), `Thread` (OpenCV and NumPy release the GIL in most operations) and `Process`. `Parallel` branches use the executor from the `RunContext`.
+
+### 5.5. Experiments
+
+```python
+variants = ko.experiments.ablation(pipeline)                  # 2^n flag combinations
+variants += ko.experiments.grid(smooth_channel, sigma=[2, 4, 8, 16])
+variants += ko.experiments.sensitivity(refine, vary={"closing.size": [3, 9, 25, 61]})
+
+table = ko.Experiment(pipeline, variants, metrics=[ko.metrics.dice, ko.metrics.jaccard]).run(dataset)
+table.summary()                                     # mean, std, bootstrap CI per variant
+table.compare("full", "without smooth_channel")     # paired difference, Wilcoxon, Holm
+table.save("results/")                              # CSV + figures
+```
+
+Ablation reuses the prefix cache: combinations that start with the same enabled steps compute that prefix only once (the optimization from part 4 of the PDI project, made generic).
+
+### 5.6. Configuration files
+
+```yaml
+# pipeline.yaml
+name: segmentation
+flags: {smooth_channel: true, remove_hair: false}
+steps:
+  - {step: geometry.standardize, size: 1024}
+  - {step: color.channel, name: s}
+  - {step: user.smooth_channel, sigma: 8}
+  - {step: threshold.otsu}
+```
+
+`ko.PipelineSpec` reads and writes this format; user steps are found through a registry (`ko.register` or entry points).
+
+## 6. State machine
+
+- **States** are `Node`s. A `Machine` is also a `Node`, so machines nest.
+- **Transitions** have an optional guard. The first guard that holds fires, in insertion order.
+- **`validate()`** reports unreachable states, dead ends, shadowed guards and cycles with no way out. With `deep=True` it also validates sub-machines.
+- **A global step limit** per run guards against accidental cycles.
+- **Hierarchical tracing:** each `TraceEvent` has a `path` (`("segmentation", "refine", "opening")`) and `children`. `flat()` lists everything in execution order; `tree()` returns the tree.
+- **Mermaid:** `to_mermaid(deep=True)` draws sub-machines as composite states.
+
+## 7. Feature flags
+
+- Any `Node` may declare `flag="name"`. Without a flag it always runs.
+- `Flags` is a pydantic model with the state of each flag. Sources, from lowest to highest priority: defaults in code, a YAML file, environment variables (`KIROSHI_FLAG_SMOOTH_CHANNEL=0`) and arguments to `ko.run`.
+- `ko.flags_of(pipeline)` lists a pipeline's flags, including those inside sub-machines, and reports duplicate names.
+- Ablation is just a generator of `Flags`.
+
+## 8. Library wrapping
+
+- **`kiroshi.ops`:** one namespace per topic, always with the same type conventions (section 2). Every operation exists as a pure function (`ops.morph.close(mask, 9)`) and as a step factory (`ops.morph.closing(9)`), usable inside or outside a pipeline.
+- **`kiroshi.io`:** reading and writing, with the BGR <-> RGB and 0/255 <-> `bool` conversions in a single place.
+- **`kiroshi.metrics`:** segmentation metrics (Dice, Jaccard, pixel confusion matrix, HD95) as functions that satisfy the `Metric` protocol.
+- **`kiroshi.viz`:** the `Plotter` protocol separates what to draw from how to draw it. `ko.viz.use("seaborn" | "matplotlib")` switches the backend globally; `with ko.viz.using("seaborn"):` switches it for a block. The high-level views (`overlay`, `grid`, `trail`, `animate`) only talk to the `Plotter`. The default palette is colorblind-safe.
+
+## 9. Execution and reproducibility
+
+- `RunContext` carries flags, observers, cache and executor; it is passed explicitly or set with `with ko.context(...)`.
+- Every batch run can write `environment.json` (package versions, seed, flags, pipeline spec).
+- Cache keys combine the node path, the hash of the parameters and the hash of the input `Frame`.
+
+## 10. GPU (phase 4)
+
+- `Backend` exposes `xp` (the array module: `numpy` or `cupy`) and the device transfers.
+- Operations in `ops` with an equivalent in `cupyx.scipy.ndimage` get a second implementation; the rest fall back to the CPU with an explicit transfer, recorded in the trace.
+- Nothing in `core` depends on the backend, so phase 4 does not change the API.
+
+## 11. Tooling
+
+- Python 3.15, managed with `uv` (`pyproject.toml`, `uv.lock`).
+- `ruff` (format and lint), `pyright` in strict mode, `pytest` with `hypothesis` for the core invariants, `radon` with a complexity limit of A.
+- Distribution: the name `kiroshi` is already taken on PyPI; the publishable package would be `kiroshi-optics`, imported as `kiroshi`.
+- Dependencies: `numpy`, `opencv-python-headless`, `scikit-image`, `pydantic`, `pandas`, `matplotlib`; `seaborn`, `scipy`, `pyyaml` and `imageio` as extras (`kiroshi[seaborn]`, `kiroshi[stats]`, `kiroshi[yaml]`, `kiroshi[anim]`).
+
+## 12. Roadmap
+
+| Phase | Deliverable |
+| --- | --- |
+| 0 | Skeleton with `uv`, CI (lint, types, tests), this document |
+| 1 | Core: `Frame`, `Params`, `@step`, `Machine`, `Pipeline`, `Parallel`, `Flags`, `Trace`, `run`; serial execution |
+| 2 | `ops`, `io`, `metrics`, `viz` (matplotlib and seaborn), thread and process executors, cache |
+| 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics; YAML `PipelineSpec` |
+| 4 | GPU (CuPy), animations, documentation and release |
+| later | Port the PDI project to kiroshi as an acceptance test: results must match its current CSVs |
+
+## 13. Open questions
+
+- Should `Frame` hold free named layers (`layers["mask"]`) or fixed fields (`image`, `mask`, `contour`) plus an extra dict? The proposal is free layers with constants for the common names.
+- Default merge policy for `Parallel`: fail on conflicting layers, or last one wins?
+- Should `Machine` be mutable while being built (`add_state`) and frozen by `validate()`, or built declaratively in one call?
+- Should `Frame` also be a pydantic model (with `arbitrary_types_allowed`), accepting the cost for a uniform API?
