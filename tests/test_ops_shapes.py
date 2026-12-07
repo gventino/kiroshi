@@ -2,12 +2,12 @@ import numpy as np
 import pytest
 
 from kiroshi import ops
+from kiroshi.types import Mask
 from shapes import disk, rgb_with_disk
 
 
-def two_blobs() -> np.ndarray:
-    mask = disk(64, 6, (10, 10)) | disk(64, 12, (40, 40))
-    return mask
+def two_blobs() -> Mask:
+    return disk(64, 6, (10, 10)) | disk(64, 12, (40, 40))
 
 
 def test_components_largest_and_remove_small() -> None:
