@@ -1,7 +1,7 @@
 """Executors: how independent tasks (parallel branches, batch items) are run."""
 
 from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextvars import copy_context
 from typing import Protocol, runtime_checkable
 
@@ -39,3 +39,22 @@ class Thread:
 
     def __repr__(self) -> str:
         return f"Thread(workers={self.workers})"
+
+
+class Process:
+    """Runs the tasks in worker processes: true parallelism for pure-Python work.
+
+    Tasks and results are pickled, so nodes must be importable (no lambdas or nested functions), and
+    run settings do not cross the process boundary: `ko.run_batch` passes flags and cache explicitly.
+    """
+
+    def __init__(self, workers: int | None = None, chunksize: int = 1) -> None:
+        self.workers = workers
+        self.chunksize = chunksize
+
+    def map[T, R](self, fn: Callable[[T], R], items: Iterable[T]) -> list[R]:
+        with ProcessPoolExecutor(max_workers=self.workers) as pool:
+            return list(pool.map(fn, items, chunksize=self.chunksize))
+
+    def __repr__(self) -> str:
+        return f"Process(workers={self.workers})"

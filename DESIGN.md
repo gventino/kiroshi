@@ -462,7 +462,7 @@ steps:
 
 ## 8. Library wrapping
 
-- **`kiroshi.ops`:** one namespace per topic, always with the same type conventions (section 2). Every operation exists as a pure function (`ops.morph.close(mask, 9)`) and as a step factory (`ops.morph.closing(9)`), usable inside or outside a pipeline.
+- **`kiroshi.ops`:** one namespace per topic, always with the same type conventions (section 2). Every operation is a pure function (`ops.morph.closing(mask, 9)`). Any of them becomes a pipeline step with `ko.apply`, which also says which frame fields it reads and writes: `ko.apply(ops.threshold.otsu).on("extras.saturation", into="mask")`. Keyword names are checked against the function's signature when the step is built.
 - **`kiroshi.io`:** reading and writing, with the BGR <-> RGB and 0/255 <-> `bool` conversions in a single place.
 - **`kiroshi.metrics`:** segmentation metrics (Dice, Jaccard, pixel confusion matrix, HD95) as functions that satisfy the `Metric` protocol.
 - **`kiroshi.viz`:** the `Plotter` protocol separates what to draw from how to draw it. `ko.viz.use("seaborn" | "matplotlib")` switches the backend globally; `with ko.viz.using("seaborn"):` switches it for a block. The high-level views (`overlay`, `grid`, `trail`, `animate`) only talk to the `Plotter`. The default palette is colorblind-safe.
@@ -498,7 +498,8 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 
 - `RunContext` carries flags, observers, cache and executor; it is passed explicitly or set with `with ko.context(...)`.
 - Every batch run can write `environment.json` (package versions, seed, flags, pipeline spec).
-- Cache keys combine the node path, the hash of the parameters and the hash of the input `Frame`.
+- Cache keys are chained: the root frame is hashed once, and each step's output key is derived from its input key and the step's fingerprint (function and parameters), so arrays are never re-hashed. Only plain steps are cached, and steps built from lambdas or nested functions are skipped because their names do not identify them. `MemoryCache` is per process; `DiskCache` is shared between processes and runs.
+- `ko.exec.Process` pickles tasks: nodes must be importable (no lambdas), and `ko.run_batch` passes flags and cache to each task explicitly.
 
 ## 10. GPU (phase 4)
 
@@ -519,7 +520,7 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 | --- | --- |
 | 0 | Skeleton with `uv`, CI (lint, types, complexity, tests), this document (done) |
 | 1 | Core: `Frame`, `Params`, `@step`, `Machine`, `Pipeline`, `Parallel` (merge policies), `Flags`, `Trace`, `run`, `context`, `flags_of`, `to_mermaid`; serial and thread executors (done) |
-| 2 | `types`, `array`, `io`, `ops` (by task, section 8.1), `metrics`, `viz` (matplotlib and seaborn), thread and process executors, cache |
+| 2 | `types`, `array`, `io`, datasets, `ops` (by task, section 8.1) with `ko.apply`, `metrics`, `viz` (matplotlib and seaborn, trails, GIFs), process executor, `run_batch`, memory and disk caches (done) |
 | 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics; YAML `PipelineSpec` |
 | 4 | GPU (CuPy), animations, documentation and release |
 | later | Port the PDI project to kiroshi as an acceptance test: results must match its current CSVs |

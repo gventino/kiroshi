@@ -8,8 +8,8 @@ Everything you would do by gluing `cv2`, `numpy` and `matplotlib.pyplot` togethe
 import kiroshi as ko
 ```
 
-> Status: the core (frames, steps, state machines, parallel branches, feature flags, tracing) works.
-> The `ops`, `io`, `metrics` and `viz` layers come next. See [DESIGN.md](DESIGN.md) for the plan.
+> Status: core (frames, steps, state machines, parallel branches, feature flags, tracing), `ops`, `io`,
+> `metrics`, `viz`, batch execution and caching work. Experiments come next. See [DESIGN.md](DESIGN.md).
 
 ```python
 import numpy as np
@@ -39,6 +39,27 @@ frame = ko.Frame(image=np.random.default_rng(0).random((64, 64, 3)))
 result = ko.run(pipeline, frame, flags={"scale": False})  # skip a step without touching code
 trace = ko.trace(pipeline, frame)  # every step's output and duration
 print(ko.to_mermaid(pipeline))
+```
+
+Every OpenCV-style operation lives in `ko.ops` as a typed pure function and becomes a step with `ko.apply`:
+
+```python
+from kiroshi import ops
+
+segment = ko.Pipeline.linear(
+    [
+        ko.apply(ops.color.channel, name=ops.color.Channel.SATURATION).on("image", into="extras.s"),
+        ko.apply(ops.filters.gaussian, sigma=8).on("extras.s").with_flag("smooth"),
+        ko.apply(ops.threshold.otsu).on("extras.s", into="mask"),
+        ko.apply(ops.regions.fill_holes).on("mask"),
+        ko.apply(ops.contour.find).on("mask", into="contour"),
+    ],
+    name="segment",
+)
+
+frame = ko.Frame(image=ko.io.read("lesion.jpg"))
+ko.viz.trail(ko.trace(segment, frame))  # every step's output in one figure
+ko.viz.animate(ko.trace(segment, frame), "segment.gif")  # or as a GIF
 ```
 
 ## Development

@@ -1,3 +1,4 @@
+import pickle
 from typing import Annotated
 
 import numpy as np
@@ -64,3 +65,8 @@ def test_named_and_with_flag() -> None:
 
 def test_steps_are_nodes() -> None:
     assert isinstance(increment, ko.Node) and isinstance(scale, ko.Node)
+
+
+def test_decorated_steps_pickle_by_reference() -> None:
+    restored = pickle.loads(pickle.dumps(scale.configure(factor=4)))
+    assert restored.fn is scale.fn and restored.params == Scale(factor=4) and restored.flag == "scale"

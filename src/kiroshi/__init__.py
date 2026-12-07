@@ -2,8 +2,9 @@
 
 from importlib.metadata import version
 
-from kiroshi import array, errors, exec, io, metrics, ops, viz
-from kiroshi.api import run, trace
+from kiroshi import array, cache, errors, exec, io, metrics, ops, viz
+from kiroshi.api import run, run_batch, trace
+from kiroshi.cache import DiskCache, MemoryCache
 from kiroshi.core import merge
 from kiroshi.core.apply import Apply, apply
 from kiroshi.core.flags import Flags
@@ -26,6 +27,7 @@ __all__ = [
     "Composite",
     "Contour",
     "Dataset",
+    "DiskCache",
     "Flags",
     "Frame",
     "FunctionStep",
@@ -35,6 +37,7 @@ __all__ = [
     "Kernel",
     "Machine",
     "Mask",
+    "MemoryCache",
     "Node",
     "Observer",
     "PairedFolder",
@@ -51,6 +54,7 @@ __all__ = [
     "__version__",
     "apply",
     "array",
+    "cache",
     "context",
     "errors",
     "exec",
@@ -61,6 +65,7 @@ __all__ = [
     "ops",
     "replace_node",
     "run",
+    "run_batch",
     "step",
     "to_mermaid",
     "trace",

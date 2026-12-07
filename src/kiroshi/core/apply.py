@@ -52,6 +52,15 @@ class Apply(BaseModel):
         inputs = [read_field(frame, ref) for ref in self.sources]
         return write_field(frame, self.target, self.fn(*inputs, **self.kwargs))
 
+    @property
+    def fingerprint(self) -> str | None:
+        """Function, arguments and fields; `None` (not cacheable) for lambdas and nested functions."""
+        qualname = getattr(self.fn, "__qualname__", "<lambda>")
+        if "<" in qualname:
+            return None
+        arguments = repr(sorted(self.kwargs.items()))
+        return f"apply:{self.fn.__module__}.{qualname}:{arguments}:{','.join(self.sources)}->{self.target}"
+
     def on(self, *sources: str, into: str | None = None) -> Apply:
         """Reads `sources` (positional inputs, in order) and writes into `into` (default: the first source)."""
         for ref in (*sources, into or sources[0]):

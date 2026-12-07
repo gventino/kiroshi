@@ -8,6 +8,7 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from kiroshi.cache import Cache, fingerprint, key_of, remember, step_key
 from kiroshi.core.flags import Flags
 from kiroshi.core.frame import Frame
 from kiroshi.core.node import Node
@@ -36,6 +37,7 @@ class RunContext(BaseModel):
     observers: tuple[Observer, ...] = ()
     executor: Executor = Field(default_factory=Serial)
     validate_frames: bool = False
+    cache: Cache | None = None
 
 
 _DEFAULT_CONTEXT = RunContext()
@@ -58,14 +60,16 @@ def context(
     observers: Sequence[Observer] = (),
     executor: Executor | None = None,
     validate_frames: bool | None = None,
+    cache: Cache | None = None,
 ) -> Generator[RunContext]:
     """Applies run settings to everything executed inside the block. Observers add to the enclosing ones."""
     base = current()
     settings = RunContext(
         flags=base.flags.merged(flags),
         observers=(*base.observers, *observers),
-        executor=executor or base.executor,
+        executor=executor if executor is not None else base.executor,
         validate_frames=base.validate_frames if validate_frames is None else validate_frames,
+        cache=cache if cache is not None else base.cache,
     )
     token = _context.set(settings)
     try:
@@ -92,12 +96,26 @@ def _timed(settings: RunContext, node: Node, frame: Frame, path: Path) -> Frame:
     for observer in settings.observers:
         observer.on_enter(path, frame)
     start = perf_counter()
-    result = node(frame)
+    result = _compute(settings.cache, node, frame)
     seconds = perf_counter() - start
     if settings.validate_frames:
         result = result.validated()
     for observer in settings.observers:
         observer.on_exit(path, result, seconds)
+    return result
+
+
+def _compute(cache: Cache | None, node: Node, frame: Frame) -> Frame:
+    """Runs the node, or reuses its cached output for the same input (only steps with a fingerprint)."""
+    step = fingerprint(node) if cache is not None else None
+    if cache is None or step is None:
+        return node(frame)
+    key = step_key(key_of(frame), step)
+    result = cache.get(key)
+    if result is None:
+        result = node(frame)
+        cache.put(key, result)
+    remember(result, key)
     return result
 
 
