@@ -23,8 +23,10 @@ class Parallel(BaseModel):
     merge: Merge = strict
     flag: str | None = None
 
-    def __init__(self, branches: Mapping[str, Node], /, **data: object) -> None:
-        super().__init__(branches=dict(branches), **data)
+    def __init__(
+        self, branches: Mapping[str, Node], /, *, name: str = "parallel", merge: Merge = strict, flag: str | None = None
+    ) -> None:
+        super().__init__(branches=dict(branches), name=name, merge=merge, flag=flag)
 
     @property
     def children(self) -> Mapping[str, Node]:

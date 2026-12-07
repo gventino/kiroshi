@@ -9,28 +9,46 @@ steps:
   - name: refine
     steps:
       - {op: ops.morph.closing, args: {size: 9}, inputs: [mask]}
+  - parallel: shape                  # branches read the same frame and are merged
+    merge: strict                    # strict | last_wins | namespaced
+    branches:
+      hull: {op: ops.contour.convex_hull, inputs: [contour], into: extras.hull}
+      area:
+        steps:                       # a branch can be a sub-pipeline (named after the branch)
+          - {op: ops.contour.area, inputs: [contour], into: meta.area}
 ```
 
 `op` is a function in `kiroshi.ops` (`ops.<module>.<function>`), any importable function
 (`package.module:function`), or the name of a step registered with `ko.register`.
+Guarded machines and custom merge functions stay in code.
 """
 
 from collections.abc import Callable
 from importlib import import_module
 from itertools import pairwise
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from kiroshi.core import merge
 from kiroshi.core.apply import Apply, apply
 from kiroshi.core.machine import Machine, linear
 from kiroshi.core.node import Node
+from kiroshi.core.parallel import Parallel
 from kiroshi.core.step import FunctionStep
 
 _REGISTRY: dict[str, FunctionStep] = {}
 _OPS_PREFIX = "kiroshi.ops."
 _DEFAULT_SOURCES = ("image",)
+_DEFAULT_NAME = "pipeline"
+
+type MergeName = Literal["strict", "last_wins", "namespaced"]
+_MERGES: dict[MergeName, merge.Merge] = {
+    "strict": merge.strict,
+    "last_wins": merge.last_wins,
+    "namespaced": merge.namespaced,
+}
 
 
 def register(step: FunctionStep, name: str | None = None) -> FunctionStep:
@@ -65,18 +83,19 @@ class StepSpec(BaseModel):
 class PipelineSpec(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    name: str
-    steps: list[StepSpec | PipelineSpec]
+    steps: list[StepSpec | PipelineSpec | ParallelSpec]
+    name: str | None = None
+    """Defaults to the branch name inside a `parallel` block, and to `pipeline` elsewhere."""
     flag: str | None = None
     flags: dict[str, bool] = Field(default_factory=dict[str, bool])
     """Default flag states for running this pipeline (`ko.run(pipeline, frame, flags=spec.flags)`)."""
 
     def build(self) -> Machine:
-        return linear([step.build() for step in self.steps], name=self.name, flag=self.flag)
+        return linear([step.build() for step in self.steps], name=self.name or _DEFAULT_NAME, flag=self.flag)
 
     @classmethod
     def from_node(cls, node: Machine, flags: dict[str, bool] | None = None) -> PipelineSpec:
-        """Spec of a linear pipeline made of `ko.apply` steps, registered steps and linear sub-pipelines."""
+        """Spec of a linear pipeline made of `ko.apply` steps, registered steps, sub-pipelines and parallel blocks."""
         _require_linear(node)
         return cls(
             name=node.name, flag=node.flag, flags=flags or {}, steps=[_spec_of(child) for child in node.nodes.values()]
@@ -110,6 +129,40 @@ class PipelineSpec(BaseModel):
         return cls.from_json(text) if source.suffix == ".json" else cls.from_yaml(text)
 
 
+class ParallelSpec(BaseModel):
+    """Branches that read the same frame and are merged (`ko.Parallel`)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    parallel: str
+    """The block's name."""
+    branches: dict[str, StepSpec | PipelineSpec | ParallelSpec]
+    merge: MergeName = "strict"
+    flag: str | None = None
+
+    def build(self) -> Parallel:
+        branches = {name: _named(branch, name).build() for name, branch in self.branches.items()}
+        return Parallel(branches, name=self.parallel, merge=_MERGES[self.merge], flag=self.flag)
+
+    @classmethod
+    def from_node(cls, node: Parallel) -> ParallelSpec:
+        names: list[MergeName] = [name for name, function in _MERGES.items() if function is node.merge]
+        if not names:
+            raise ValueError(f"parallel block {node.name!r} uses a custom merge, which cannot be described as a spec")
+        branches = {name: _unnamed(_spec_of(child), name) for name, child in node.branches.items()}
+        return cls(parallel=node.name, branches=branches, merge=names[0], flag=node.flag)
+
+
+def _named[S: StepSpec | PipelineSpec | ParallelSpec](spec: S, name: str) -> S:
+    """A sub-pipeline without a name takes the branch's name."""
+    return spec.model_copy(update={"name": name}) if isinstance(spec, PipelineSpec) and spec.name is None else spec
+
+
+def _unnamed[S: StepSpec | PipelineSpec | ParallelSpec](spec: S, name: str) -> S:
+    """The branch's name is implied, so a sub-pipeline with the same name does not repeat it."""
+    return spec.model_copy(update={"name": None}) if isinstance(spec, PipelineSpec) and spec.name == name else spec
+
+
 def _yaml() -> Any:
     return import_module("yaml")
 
@@ -138,9 +191,11 @@ def _require_linear(machine: Machine) -> None:
         raise ValueError(f"only linear pipelines can be described as specs; {machine.name!r} branches")
 
 
-def _spec_of(node: Node) -> StepSpec | PipelineSpec:
+def _spec_of(node: Node) -> StepSpec | PipelineSpec | ParallelSpec:
     if isinstance(node, Machine):
         return PipelineSpec.from_node(node)
+    if isinstance(node, Parallel):
+        return ParallelSpec.from_node(node)
     if isinstance(node, Apply):
         return _apply_spec(node)
     if isinstance(node, FunctionStep):

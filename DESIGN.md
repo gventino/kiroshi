@@ -445,7 +445,18 @@ steps:
       - {op: ops.morph.closing, args: {size: 9}, inputs: [mask]}
 ```
 
-`ko.PipelineSpec` reads and writes this format (`load`, `save`, `build`, `from_node`). `op` is a function in `kiroshi.ops`, any importable function (`package.module:function`) or a registered step. The input list is called `inputs` and not `on` because YAML 1.1 reads `on` as a boolean. Only linear pipelines (possibly nested) can be described; guarded machines and parallel blocks stay in code.
+`ko.PipelineSpec` reads and writes this format (`load`, `save`, `build`, `from_node`). `op` is a function in `kiroshi.ops`, any importable function (`package.module:function`) or a registered step. The input list is called `inputs` and not `on` because YAML 1.1 reads `on` as a boolean. Linear pipelines, nested pipelines and parallel blocks can be described; guarded machines and custom merge functions stay in code:
+
+```yaml
+  - parallel: shape            # ko.Parallel: every branch reads the same frame
+    merge: strict              # strict | last_wins | namespaced
+    flag: measure
+    branches:
+      hull: {op: ops.contour.convex_hull, inputs: [contour], into: extras.hull}
+      size:                    # a branch can be a sub-pipeline, named after the branch
+        steps:
+          - {op: ops.contour.area, inputs: [contour], into: meta.area}
+```
 
 ## 6. State machine
 

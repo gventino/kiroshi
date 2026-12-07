@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated
 
@@ -71,6 +72,10 @@ def test_registered_steps_with_parameters() -> None:
     assert result.meta["area"] == pytest.approx(2.0 * float(result.mask.sum()))  # pyright: ignore[reportOptionalMemberAccess]
 
 
+def keep_input(base: ko.Frame, results: Mapping[str, ko.Frame]) -> ko.Frame:
+    return base
+
+
 def test_unsupported_nodes_and_unknown_ops() -> None:
     @ko.step
     def unregistered(frame: ko.Frame) -> ko.Frame:
@@ -78,8 +83,8 @@ def test_unsupported_nodes_and_unknown_ops() -> None:
 
     with pytest.raises(ValueError, match="not registered"):
         ko.PipelineSpec.from_node(ko.Pipeline.linear([unregistered]))
-    with pytest.raises(ValueError, match="cannot be described"):
-        ko.PipelineSpec.from_node(ko.Pipeline.linear([ko.Parallel({"a": area})]))
+    with pytest.raises(ValueError, match="custom merge"):
+        ko.PipelineSpec.from_node(ko.Pipeline.linear([ko.Parallel({"a": area}, merge=keep_input)]))
     with pytest.raises(ValueError, match="unknown op"):
         ko.StepSpec(op="ops.filters.nope").build()
     with pytest.raises(ValueError, match="linear"):
@@ -91,3 +96,52 @@ def test_unsupported_nodes_and_unknown_ops() -> None:
             finals={"b"},
         )
         ko.PipelineSpec.from_node(branching)
+
+
+PARALLEL_YAML = """
+name: shape
+steps:
+  - {op: ops.threshold.otsu, args: {above: false}, into: mask}
+  - {op: ops.contour.find, inputs: [mask], into: contour}
+  - parallel: measures
+    merge: strict
+    flag: measure
+    branches:
+      hull: {op: ops.contour.convex_hull, inputs: [contour], into: extras.hull}
+      size:
+        steps:
+          - {op: ops.contour.area, inputs: [contour], into: meta.area}
+          - {op: ops.contour.perimeter, inputs: [contour], into: meta.perimeter}
+"""
+
+
+def gray_frame() -> ko.Frame:
+    return ko.Frame(image=ops.color.to_gray(frame_with_disk().image))
+
+
+def test_parallel_blocks_build_and_run() -> None:
+    pipeline = ko.PipelineSpec.from_yaml(PARALLEL_YAML).build()
+    measures = pipeline.nodes["measures"]
+    assert isinstance(measures, ko.Parallel) and measures.flag == "measure"
+    size = measures.branches["size"]
+    assert isinstance(size, ko.Machine) and size.name == "size"  # sub-pipeline named after its branch
+    result = ko.run(pipeline, gray_frame(), executor=ko.exec.Thread())
+    assert result.meta["area"] > 0 and result.meta["perimeter"] > 0 and "hull" in result.extras
+    assert "area" not in ko.run(pipeline, gray_frame(), flags={"measure": False}).meta
+
+
+def test_parallel_blocks_round_trip() -> None:
+    spec = ko.PipelineSpec.from_yaml(PARALLEL_YAML)
+    again = ko.PipelineSpec.from_node(spec.build())
+    assert again == spec.model_copy(update={"name": "shape"})
+    assert ko.PipelineSpec.from_yaml(again.to_yaml()) == again
+    block = again.steps[2]
+    assert isinstance(block, ko.ParallelSpec) and block.branches["size"].name is None  # type: ignore[union-attr]
+
+
+def test_merge_policies_are_kept() -> None:
+    for policy in ("last_wins", "namespaced"):
+        parallel = ko.Parallel({"a": area}, name="p", merge=getattr(ko.merge, policy))
+        spec = ko.PipelineSpec.from_node(ko.Pipeline.linear([parallel], name="q"))
+        rebuilt = spec.build().nodes["p"]
+        assert isinstance(rebuilt, ko.Parallel) and rebuilt.merge is getattr(ko.merge, policy)

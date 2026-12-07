@@ -20,7 +20,7 @@ from kiroshi.core.step import FunctionStep, step
 from kiroshi.core.trace import Trace, TraceEvent
 from kiroshi.data import Dataset, ImageFolder, PairedFolder, Sample, Samples
 from kiroshi.experiments import Experiment, ResultTable, Variant
-from kiroshi.spec import PipelineSpec, StepSpec, register
+from kiroshi.spec import ParallelSpec, PipelineSpec, StepSpec, register
 from kiroshi.types import Contour, Gray, Image, Kernel, Mask, Points
 
 __version__ = version("kiroshi-optics")
@@ -46,6 +46,7 @@ __all__ = [
     "Observer",
     "PairedFolder",
     "Parallel",
+    "ParallelSpec",
     "Params",
     "Pipeline",
     "PipelineSpec",
