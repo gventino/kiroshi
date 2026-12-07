@@ -2,6 +2,54 @@
 
 from importlib.metadata import version
 
-__all__ = ["__version__"]
+from kiroshi import errors, exec
+from kiroshi.api import run, trace
+from kiroshi.core import merge
+from kiroshi.core.flags import Flags
+from kiroshi.core.frame import Frame
+from kiroshi.core.inspect import flags_of, to_mermaid, walk
+from kiroshi.core.machine import Machine, Pipeline, Transition, replace_node
+from kiroshi.core.node import Composite, Node
+from kiroshi.core.parallel import Parallel
+from kiroshi.core.params import Params
+from kiroshi.core.runtime import Observer, RunContext, context
+from kiroshi.core.step import FunctionStep, step
+from kiroshi.core.trace import Trace, TraceEvent
+from kiroshi.types import Contour, Gray, Image, Kernel, Mask, Points
 
 __version__ = version("kiroshi-optics")
+
+__all__ = [
+    "Composite",
+    "Contour",
+    "Flags",
+    "Frame",
+    "FunctionStep",
+    "Gray",
+    "Image",
+    "Kernel",
+    "Machine",
+    "Mask",
+    "Node",
+    "Observer",
+    "Parallel",
+    "Params",
+    "Pipeline",
+    "Points",
+    "RunContext",
+    "Trace",
+    "TraceEvent",
+    "Transition",
+    "__version__",
+    "context",
+    "errors",
+    "exec",
+    "flags_of",
+    "merge",
+    "replace_node",
+    "run",
+    "step",
+    "to_mermaid",
+    "trace",
+    "walk",
+]

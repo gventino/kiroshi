@@ -192,7 +192,8 @@ classDiagram
     class Observer {
         <<Protocol>>
         +on_enter(path, frame)
-        +on_exit(path, frame)
+        +on_exit(path, frame, seconds)
+        +on_skip(path, frame)
     }
 
     class Executor {
@@ -316,6 +317,8 @@ Validators check that `mask` and `reference` are boolean and share the image's h
 ### 5.1. Steps
 
 ```python
+from typing import Annotated
+
 from pydantic import Field
 
 import kiroshi as ko
@@ -323,7 +326,7 @@ from kiroshi import ops
 
 
 class Smooth(ko.Params):
-    sigma: float = Field(8.0, gt=0)
+    sigma: Annotated[float, Field(gt=0)] = 8.0
 
 
 @ko.step(params=Smooth, flag="smooth_channel")
@@ -444,7 +447,7 @@ steps:
 
 - **States** are `Node`s. A `Machine` is also a `Node`, so machines nest.
 - **Transitions** have an optional guard. The first guard that holds fires, in insertion order.
-- **Declarative and validated on construction.** A `Machine` is a frozen model built in one call. Its validator rejects unknown states, unreachable states, dead ends, shadowed guards and cycles with no way out, raising `InvalidMachine`. Sub-machines are validated when they are built, so a composed machine is always valid.
+- **Declarative and validated on construction.** A `Machine` is a frozen model built in one call. Its validator rejects unknown states, unreachable states, dead ends, shadowed guards and cycles with no way out, raising `InvalidMachineError`. Sub-machines are validated when they are built, so a composed machine is always valid.
 - **A global step limit** per run guards against accidental cycles.
 - **Hierarchical tracing:** each `TraceEvent` has a `path` (`("segmentation", "refine", "opening")`) and `children`. `flat()` lists everything in execution order; `tree()` returns the tree.
 - **Mermaid:** `to_mermaid(deep=True)` draws sub-machines as composite states.
@@ -453,7 +456,7 @@ steps:
 
 - Any `Node` may declare `flag="name"`. Without a flag it always runs.
 - `Flags` is a pydantic model with the state of each flag. Sources, from lowest to highest priority: defaults in code, a YAML file, environment variables (`KIROSHI_FLAG_SMOOTH_CHANNEL=0`) and arguments to `ko.run`.
-- **Parallel merge:** by default (`ko.merge.strict`) the branches' outputs are combined field by field and a `MergeConflict` is raised if two branches wrote the same field or the same `extras`/`meta` key. Other policies (`ko.merge.last_wins`, `ko.merge.namespaced`) are opt-in.
+- **Parallel merge:** by default (`ko.merge.strict`) the branches' outputs are combined field by field and a `MergeConflictError` is raised if two branches wrote the same field or the same `extras`/`meta` key. Other policies (`ko.merge.last_wins`, `ko.merge.namespaced`) are opt-in.
 - `ko.flags_of(pipeline)` lists a pipeline's flags, including those inside sub-machines, and reports duplicate names.
 - Ablation is just a generator of `Flags`.
 
@@ -515,7 +518,7 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 | Phase | Deliverable |
 | --- | --- |
 | 0 | Skeleton with `uv`, CI (lint, types, complexity, tests), this document (done) |
-| 1 | Core: `Frame`, `Params`, `@step`, `Machine`, `Pipeline`, `Parallel`, `Flags`, `Trace`, `run`; serial execution |
+| 1 | Core: `Frame`, `Params`, `@step`, `Machine`, `Pipeline`, `Parallel` (merge policies), `Flags`, `Trace`, `run`, `context`, `flags_of`, `to_mermaid`; serial and thread executors (done) |
 | 2 | `types`, `array`, `io`, `ops` (by task, section 8.1), `metrics`, `viz` (matplotlib and seaborn), thread and process executors, cache |
 | 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics; YAML `PipelineSpec` |
 | 4 | GPU (CuPy), animations, documentation and release |

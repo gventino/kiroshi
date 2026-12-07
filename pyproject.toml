@@ -55,3 +55,6 @@ typeCheckingMode = "strict"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["kiroshi", "steps"]
