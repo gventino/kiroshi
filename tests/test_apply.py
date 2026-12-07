@@ -49,3 +49,17 @@ def test_apply_flags_names_and_repr() -> None:
     assert repr(step) == "apply(blur(sigma=2): image -> image)"
     frame = frame_with_disk()
     assert ko.run(step, frame, flags={"blur": False}).image is frame.image
+
+
+def test_optional_inputs_read_as_none_when_missing() -> None:
+    step = ko.apply(ops.threshold.otsu).on("extras.gray", "extras.valid?", into="mask")
+    gray = ops.color.to_gray(frame_with_disk().image)
+    frame = ko.Frame(image=gray).with_extra("gray", gray)
+    everywhere = step(frame).mask
+    left = np.zeros(gray.shape, bool)
+    left[:, :32] = True
+    only_left = step(frame.with_extra("valid", left)).mask
+    assert everywhere is not None and only_left is not None
+    assert everywhere[:, 32:].any() and not only_left[:, 32:].any()
+    with pytest.raises(ValueError, match="invalid field"):
+        ko.apply(ops.color.to_gray).on("image", into="mask?")

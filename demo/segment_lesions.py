@@ -76,26 +76,11 @@ def standardize(frame: ko.Frame, p: Standardize) -> ko.Frame:
     return frame.replace(image=image, reference=reference)
 
 
-@ko.register
-@ko.step
-def exclude_vignette(frame: ko.Frame) -> ko.Frame:
-    """Marks the dark dermatoscope vignette (dark regions touching the border, dilated) as not valid."""
-    dark = ops.color.to_gray(frame.image) <= VIGNETTE_LEVEL
-    regions = ops.regions.components(dark)
-    border = np.unique(
-        np.concatenate([regions.labels[0], regions.labels[-1], regions.labels[:, 0], regions.labels[:, -1]])
-    )
-    vignette = ops.morph.dilate(np.isin(regions.labels, border[border > 0]), VIGNETTE_DILATION, Shape.ELLIPSE)
-    valid = ~vignette if (~vignette).mean() >= MIN_VALID_FRACTION else np.ones_like(vignette)
-    return frame.with_extra("valid", valid)
-
-
-@ko.register
-@ko.step
-def otsu(frame: ko.Frame) -> ko.Frame:
-    """Otsu on the saturation channel (lesion = more saturated), computed on the valid pixels only."""
-    valid = frame.extras.get("valid")
-    return frame.replace(mask=ops.threshold.otsu(frame.extra("channel"), valid=valid, above=True))
+def valid_pixels(image: ko.Image) -> ko.Mask:
+    """Everything but the dermatoscope's dark vignette (dark regions touching the border, slightly dilated)."""
+    dark = ops.color.to_gray(image) <= VIGNETTE_LEVEL
+    valid = ~ops.morph.dilate(ops.regions.touching_border(dark), VIGNETTE_DILATION, Shape.ELLIPSE)
+    return valid if valid.mean() >= MIN_VALID_FRACTION else np.ones_like(valid)
 
 
 @ko.register
@@ -120,8 +105,9 @@ def measure(frame: ko.Frame) -> ko.Frame:
 def irregularity(contour: ko.Contour) -> dict[str, float]:
     area, perimeter = ops.contour.area(contour), ops.contour.perimeter(contour)
     hull = ops.contour.convex_hull(contour)
-    spectrum = np.abs(np.fft.fft(contour[:, 0] + 1j * contour[:, 1])) ** 2
-    harmonic = np.abs(np.fft.fftfreq(len(contour), d=1 / len(contour)))
+    points = ops.contour.resample(contour, CONTOUR_POINTS)  # equally spaced, so harmonics are comparable
+    spectrum = np.abs(np.fft.fft(points[:, 0] + 1j * points[:, 1])) ** 2
+    harmonic = np.abs(np.fft.fftfreq(len(points), d=1 / len(points)))
     return {
         "compactness": perimeter**2 / (4 * np.pi * area),
         "solidity": area / ops.contour.area(hull),
@@ -132,20 +118,8 @@ def irregularity(contour: ko.Contour) -> dict[str, float]:
 
 def asymmetry(mask: ko.Mask) -> float:
     """Mean of 1 - IoU between the lesion and its mirror images across its two principal axes."""
-    aligned = align_to_principal_axes(mask)
+    aligned = ops.regions.align(mask)
     return (jaccard_distance(aligned, aligned[::-1]) + jaccard_distance(aligned, aligned[:, ::-1])) / 2
-
-
-def align_to_principal_axes(mask: ko.Mask) -> ko.Mask:
-    ys, xs = np.nonzero(mask)
-    center = np.array([xs.mean(), ys.mean()])
-    covariance = np.cov(np.vstack([xs, ys]))
-    angle = 0.5 * np.arctan2(2 * covariance[0, 1], covariance[0, 0] - covariance[1, 1])
-    side = int(np.ceil(np.hypot(np.ptp(xs) + 1, np.ptp(ys) + 1))) | 1
-    cos, sin = np.cos(angle), np.sin(angle)
-    rotation = np.array([[cos, sin, 0.0], [-sin, cos, 0.0]])
-    rotation[:, 2] = (side - 1) / 2 - rotation[:, :2] @ center  # centroid to the canvas center
-    return ops.geometry.warp_affine(mask, rotation, (side, side))
 
 
 def jaccard_distance(a: ko.Mask, b: ko.Mask) -> float:
@@ -173,8 +147,9 @@ def pipeline() -> ko.Machine:
         [
             ko.apply(ops.color.channel, name=Channel.SATURATION).on("image", into="extras.channel"),
             ko.apply(ops.filters.gaussian, sigma=CHANNEL_SIGMA).on("extras.channel").with_flag("smooth_channel"),
-            exclude_vignette.with_flag("exclude_vignette"),
-            otsu,
+            ko.apply(valid_pixels).on("image", into="extras.valid").with_flag("exclude_vignette"),
+            # Otsu on the valid pixels (all of them when the vignette step is off); lesion = more saturated
+            ko.apply(ops.threshold.otsu, above=True).on("extras.channel", "extras.valid?", into="mask"),
         ],
         name="segment",
     )
@@ -221,9 +196,13 @@ def show_one(segmentation: ko.Machine, sample: ko.Sample, output: Path) -> None:
 
 
 def save_masks(segmentation: ko.Machine, samples: list[ko.Sample], output: Path) -> None:
-    for result in ko.run_batch(segmentation, samples, executor=ko.exec.Thread()):
+    """Predicted masks as PNG and the shape measures of every image as `measures.csv`."""
+    results = ko.run_batch(segmentation, samples, executor=ko.exec.Thread())
+    for result in results:
         mask = result.frame.mask if result.frame.mask is not None else np.zeros(result.frame.image.shape[:2], bool)
         ko.io.write(output / "masks" / f"{result.id}.png", mask)
+    measures = pd.DataFrame([{"id": result.id, **result.frame.meta} for result in results])
+    measures.to_csv(output / "measures.csv", index=False)
 
 
 def report(table: ko.ResultTable, output: Path) -> None:

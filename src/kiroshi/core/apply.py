@@ -9,15 +9,28 @@ from pydantic import BaseModel, ConfigDict
 from kiroshi.core.frame import Frame
 
 _FIELDS = frozenset({"image", "mask", "contour", "reference"})
+OPTIONAL = "?"
 _MAPPINGS = frozenset({"extras", "meta"})
 
 
 def read_field(frame: Frame, ref: str) -> Any:
-    """Value of `image`, `mask`, `contour`, `reference`, `extras.<name>` or `meta.<name>`."""
+    """Value of `image`, `mask`, `contour`, `reference`, `extras.<name>` or `meta.<name>`.
+
+    A trailing `?` makes the field optional: a missing extra or meta value reads as `None` instead of failing.
+    """
+    if ref.endswith(OPTIONAL):
+        return _read_optional(frame, ref.removesuffix(OPTIONAL))
     mapping, _, key = _parse(ref)
     if mapping in _FIELDS:
         return getattr(frame, mapping)
     return frame.extra(key) if mapping == "extras" else frame.meta[key]
+
+
+def _read_optional(frame: Frame, ref: str) -> Any:
+    mapping, _, key = _parse(ref)
+    if mapping in _FIELDS:
+        return getattr(frame, mapping)
+    return (frame.extras if mapping == "extras" else frame.meta).get(key)
 
 
 def write_field(frame: Frame, ref: str, value: Any) -> Frame:
@@ -62,11 +75,16 @@ class Apply(BaseModel):
         return f"apply:{self.fn.__module__}.{qualname}:{arguments}:{','.join(self.sources)}->{self.target}"
 
     def on(self, *sources: str, into: str | None = None) -> Apply:
-        """Reads `sources` (positional inputs, in order) and writes into `into` (default: the first source)."""
-        for ref in (*sources, into or sources[0]):
-            _parse(ref)
+        """Reads `sources` (positional inputs, in order) and writes into `into` (default: the first source).
+
+        End a source with `?` (`"extras.valid?"`) to pass `None` when it is missing.
+        """
+        target = into or sources[0].removesuffix(OPTIONAL)
+        for ref in sources:
+            _parse(ref.removesuffix(OPTIONAL))
+        _parse(target)
         _check_signature(self.fn, len(sources), self.kwargs)
-        return self.model_copy(update={"sources": sources, "target": into or sources[0]})
+        return self.model_copy(update={"sources": sources, "target": target})
 
     def configure(self, **changes: Any) -> Apply:
         """Same step with some keyword arguments changed (checked against the function's signature)."""

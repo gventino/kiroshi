@@ -56,7 +56,7 @@ src/kiroshi/
 │   ├── filters.py       gaussian, median, bilateral
 │   ├── morph.py         opening, closing, black-hat, structuring elements
 │   ├── threshold.py     Otsu, adaptive, region growing
-│   ├── regions.py       connected components, hole filling, region selection
+│   ├── regions.py       connected components, hole filling, region selection, border regions, moments, alignment
 │   ├── contour.py       extraction, resampling, smoothing (Fourier, gaussian)
 │   ├── geometry.py      resize, standardization, crop, pad, flip, rotate, affine and perspective warps
 │   ├── edges.py         Canny, Sobel, Scharr, Laplacian
@@ -466,7 +466,7 @@ steps:
 
 ## 8. Library wrapping
 
-- **`kiroshi.ops`:** one namespace per topic, always with the same type conventions (section 2). Every operation is a pure function (`ops.morph.closing(mask, 9)`). Any of them becomes a pipeline step with `ko.apply`, which also says which frame fields it reads and writes: `ko.apply(ops.threshold.otsu).on("extras.saturation", into="mask")`. Keyword names are checked against the function's signature when the step is built.
+- **`kiroshi.ops`:** one namespace per topic, always with the same type conventions (section 2). Every operation is a pure function (`ops.morph.closing(mask, 9)`). Any of them becomes a pipeline step with `ko.apply`, which also says which frame fields it reads and writes: `ko.apply(ops.threshold.otsu).on("extras.saturation", into="mask")`. Keyword names are checked against the function's signature when the step is built. A source ending in `?` (`"extras.valid?"`) is optional: when it is missing the function receives `None`.
 - **`kiroshi.io`:** reading and writing, with the BGR <-> RGB and 0/255 <-> `bool` conversions in a single place.
 - **`kiroshi.metrics`:** segmentation metrics (Dice, Jaccard, pixel confusion matrix, HD95) as functions that satisfy the `Metric` protocol.
 - **`kiroshi.viz`:** the `Plotter` protocol separates what to draw from how to draw it. `ko.viz.use("seaborn" | "matplotlib")` switches the backend globally; `with ko.viz.using("seaborn"):` switches it for a block. The high-level views (`overlay`, `grid`, `trail`, `animate`) only talk to the `Plotter`. The default palette is colorblind-safe.

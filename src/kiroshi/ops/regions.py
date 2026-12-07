@@ -1,4 +1,4 @@
-"""Connected components, hole filling and region selection on boolean masks."""
+"""Connected components, hole filling, region selection, moments and alignment on boolean masks."""
 
 from dataclasses import dataclass
 
@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+from kiroshi.array import UINT8_MAX
 from kiroshi.ops._cv import mask_to_cv
 from kiroshi.types import Mask
 
@@ -71,3 +72,49 @@ def central(mask: Mask, min_fraction: float = 0.1) -> Mask:
     center = np.array([mask.shape[1], mask.shape[0]]) / 2
     distances = np.linalg.norm(found.centroids[candidates] - center, axis=1)
     return found.mask_of(int(candidates[np.argmin(distances)]))
+
+
+def touching_border(mask: Mask) -> Mask:
+    """The components of `mask` that touch the image border (a dermatoscope's dark vignette, for example)."""
+    found = components(mask)
+    labels = found.labels
+    edges = np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]])
+    border = np.unique(edges[edges > 0])
+    return np.isin(labels, border)
+
+
+@dataclass(frozen=True)
+class Moments:
+    """Area, centroid and principal axes of a region."""
+
+    area: float
+    centroid: tuple[float, float]  # (x, y)
+    orientation: float  # angle of the major axis, radians, counter-clockwise from the x axis (y pointing down)
+    axes: tuple[float, float]  # (major, minor) lengths of the equivalent ellipse
+
+
+def moments(mask: Mask) -> Moments:
+    """Region moments; raises `ValueError` for an empty mask."""
+    m = cv2.moments(mask_to_cv(mask), binaryImage=True)
+    if m["m00"] == 0:
+        raise ValueError("moments of an empty mask")
+    centroid = (m["m10"] / m["m00"], m["m01"] / m["m00"])
+    mu20, mu02, mu11 = m["mu20"] / m["m00"], m["mu02"] / m["m00"], m["mu11"] / m["m00"]
+    spread = np.hypot(mu20 - mu02, 2 * mu11)
+    axes = (4 * np.sqrt((mu20 + mu02 + spread) / 2), 4 * np.sqrt(max((mu20 + mu02 - spread) / 2, 0.0)))
+    return Moments(m["m00"], centroid, 0.5 * np.arctan2(2 * mu11, mu20 - mu02), (float(axes[0]), float(axes[1])))
+
+
+def align(mask: Mask) -> Mask:
+    """The region cropped, with its centroid at the center of an odd square canvas and its major axis horizontal.
+
+    The canvas side is the crop's diagonal, so no rotation cuts the region. Useful for symmetry measures.
+    """
+    x, y, width, height = cv2.boundingRect(mask_to_cv(mask))
+    crop = mask[y : y + height, x : x + width]
+    found = moments(crop)
+    side = int(np.ceil(np.hypot(width, height))) | 1
+    rotation = cv2.getRotationMatrix2D(found.centroid, float(np.degrees(found.orientation)), 1.0)
+    rotation[:, 2] += (side - 1) / 2 - np.array(found.centroid)
+    warped = cv2.warpAffine(mask_to_cv(crop), rotation, (side, side), flags=cv2.INTER_LINEAR)
+    return np.asarray(warped) > UINT8_MAX // 2

@@ -125,3 +125,33 @@ def test_draw_returns_new_rgb_images() -> None:
     assert not gray.any()
     painted = ops.draw.overlay(gray, disk(32, 8), ops.draw.Palette.WHITE, alpha=1.0)
     assert painted[16, 16].tolist() == [255, 255, 255] and painted[0, 0].tolist() == [0, 0, 0]
+
+
+def test_touching_border() -> None:
+    mask = disk(64, 6, (2, 2)) | disk(64, 8, (32, 32))
+    border = ops.regions.touching_border(mask)
+    assert border[2, 2] and not border[32, 32]
+    assert not ops.regions.touching_border(np.zeros((8, 8), bool)).any()
+
+
+def test_moments_of_an_ellipse() -> None:
+    y, x = np.ogrid[:128, :128]
+    ellipse = ((x - 60) / 40.0) ** 2 + ((y - 70) / 15.0) ** 2 <= 1
+    found = ops.regions.moments(ellipse)
+    assert found.centroid == pytest.approx((60, 70), abs=0.5)
+    assert found.orientation == pytest.approx(0, abs=0.01)
+    assert found.axes == pytest.approx((80, 30), rel=0.05)
+    assert ops.regions.moments(ellipse.T).orientation == pytest.approx(np.pi / 2, abs=0.01)
+    with pytest.raises(ValueError, match="empty"):
+        ops.regions.moments(np.zeros((4, 4), bool))
+
+
+def test_align_puts_the_major_axis_horizontal() -> None:
+    y, x = np.ogrid[:128, :128]
+    tilted = ops.geometry.rotate(((x - 64) / 40.0) ** 2 + ((y - 64) / 12.0) ** 2 <= 1, 35)
+    aligned = ops.regions.align(tilted)
+    assert aligned.shape[0] == aligned.shape[1] and aligned.shape[0] % 2 == 1
+    found = ops.regions.moments(aligned)
+    center = (aligned.shape[0] - 1) / 2
+    assert found.orientation == pytest.approx(0, abs=0.02) and found.centroid == pytest.approx((center, center), abs=1)
+    assert abs(int(aligned.sum()) - int(tilted.sum())) < 0.03 * tilted.sum()

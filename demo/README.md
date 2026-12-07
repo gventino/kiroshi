@@ -18,5 +18,8 @@ step-by-step figure and GIF of the first image, the per-image results, and a "re
 (`ablation.csv`, `ablation.png`). `--save-masks` also writes the predicted masks.
 
 **Checked against the original project:** on the 100 ISIC 2018 validation images, the masks are
-pixel-identical to the PDI pipeline's (mean Dice 0.8243 in both), and the ablation reproduces its step
-contributions (no optional step 0.763; without channel smoothing -0.029; without region selection -0.019).
+pixel-identical to the PDI pipeline's (mean Dice 0.8243 in both), the shape measures (asymmetry,
+compactness, solidity, convexity, high-frequency energy) are equal up to floating-point rounding, and the
+ablation reproduces its step contributions (no optional step 0.763; without channel smoothing -0.029;
+without region selection -0.019). Only standardization, contour smoothing and the measures are custom
+`@ko.step`s; everything else is `ko.apply` over `ko.ops`.
