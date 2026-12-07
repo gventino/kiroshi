@@ -2,7 +2,7 @@
 
 from importlib.metadata import version
 
-from kiroshi import array, errors, exec, io, ops
+from kiroshi import array, errors, exec, io, metrics, ops, viz
 from kiroshi.api import run, trace
 from kiroshi.core import merge
 from kiroshi.core.apply import Apply, apply
@@ -57,11 +57,13 @@ __all__ = [
     "flags_of",
     "io",
     "merge",
+    "metrics",
     "ops",
     "replace_node",
     "run",
     "step",
     "to_mermaid",
     "trace",
+    "viz",
     "walk",
 ]
