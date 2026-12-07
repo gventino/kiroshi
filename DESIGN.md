@@ -12,6 +12,7 @@ import kiroshi as ko
 
 **Goals**
 
+- Anything you would do by gluing `cv2`, `numpy` and `matplotlib` together should be doable through kiroshi alone: one unified, opinionated and fully typed API, so a project never needs to import the three libraries directly (it still can).
 - Write an image processing pipeline as a list of small functions with validated parameters.
 - Switch any step on or off through configuration, without touching code, and get ablation studies for free.
 - See what each step did (traces, figures, GIFs) without plotting code inside the pipeline.
@@ -34,7 +35,8 @@ import kiroshi as ko
 4. **Pydantic everywhere.** Parameters, flags, pipeline specs, machines and the `Frame` itself are frozen pydantic models: validated, serializable and comparable, with one uniform API. The `Frame` uses `arbitrary_types_allowed` for its arrays, and its validators only check cheap things (dtype, number of dimensions, matching shapes). Steps build new frames with `Frame.replace(...)`, which goes through `model_copy(update=...)` and therefore skips revalidation in the hot path; `ko.run` validates each step's output only in debug mode.
 5. **Immutability.** Every step returns a new `Frame`; nothing is modified in place. That makes tracing and parallelism safe.
 6. **Fixed conventions.** Images are RGB `uint8` or `float32` in [0, 1]; masks are `bool`; coordinates are `(x, y)`. Conversions to and from OpenCV (BGR, 0/255) happen only at the edges (`io` and `ops`).
-7. **Idiomatic Python.** `pathlib`, `functools`, context managers, useful `__repr__`s, no metaclass magic.
+7. **Typed arrays.** Public functions take and return typed aliases instead of bare `ndarray`: `ko.Image` (RGB `uint8`/`float32`), `ko.Gray`, `ko.Mask` (`bool`), `ko.Contour` (`float` `(N, 2)` of `(x, y)`), `ko.Points`, `ko.Kernel`. They are `numpy.typing.NDArray` aliases, so they cost nothing at runtime and pyright checks them in strict mode.
+8. **Idiomatic Python.** `pathlib`, `functools`, context managers, useful `__repr__`s, no metaclass magic.
 
 ## 3. Package layout
 
@@ -56,9 +58,17 @@ src/kiroshi/
 │   ├── threshold.py     Otsu, adaptive, region growing
 │   ├── regions.py       connected components, hole filling, region selection
 │   ├── contour.py       extraction, resampling, smoothing (Fourier, gaussian)
-│   ├── geometry.py      resize, standardization, crop
+│   ├── geometry.py      resize, standardization, crop, pad, flip, rotate, affine and perspective warps
+│   ├── edges.py         Canny, Sobel, Scharr, Laplacian
+│   ├── histogram.py     histograms, equalization, CLAHE, back projection
+│   ├── frequency.py     DFT/FFT, frequency-domain filters
+│   ├── transforms.py    distance transform, Hough lines and circles, watershed, template matching
+│   ├── features.py      corners, keypoints (ORB, SIFT, AKAZE), descriptor matching, homography
+│   ├── draw.py          lines, shapes, text, contours and mask overlays
 │   └── inpaint.py       Telea, Navier-Stokes
-├── io.py                read/write with conversions; ImageFolder, PairedFolder
+├── types.py             typed array aliases: Image, Gray, Mask, Contour, Points, Kernel
+├── array.py             dtype and range helpers: to_float, to_uint8, normalize, clip, stack
+├── io.py                read/write images and video with conversions; ImageFolder, PairedFolder
 ├── metrics.py           Dice, Jaccard, pixel confusion matrix, HD95
 ├── exec.py              Executor: Serial, Thread, Process; run and run_batch
 ├── cache.py             prefix cache (memory and disk)
@@ -339,14 +349,14 @@ refine = ko.Pipeline.linear(
 pipeline = ko.Pipeline.linear(
     [
         ops.geometry.standardize(1024),
-        remove_hair,                       # a step
+        remove_hair,  # a step
         ops.color.channel("s"),
         smooth_channel,
         otsu,
-        refine,                            # a sub-machine used as a step
-        ko.Parallel(                       # branches over the same Frame, merged at the end
+        refine,  # a sub-machine used as a step
+        ko.Parallel(  # branches over the same Frame, merged at the end
             {"asymmetry": asymmetry, "border": border_irregularity},
-        ),                                 # default merge: fail if two branches write the same field
+        ),  # default merge: fail if two branches write the same field
     ],
     name="segmentation",
 )
@@ -376,15 +386,15 @@ There is no `add_state`/`add_transition`: to change a machine, build a new one (
 ```python
 frame = ko.io.read("lesion.jpg")
 
-result = pipeline(frame)                                   # runs everything
+result = pipeline(frame)  # runs everything
 result = ko.run(pipeline, frame, flags={"smooth_channel": False})
 
-trace = ko.trace(pipeline, frame)                          # transparent tracing
-for event in trace.flat():                                 # includes the steps inside "refine"
+trace = ko.trace(pipeline, frame)  # transparent tracing
+for event in trace.flat():  # includes the steps inside "refine"
     print(" / ".join(event.path), f"{event.seconds:.3f}s")
 
-ko.viz.use("seaborn")                                      # or "matplotlib"
-ko.viz.trail(trace, fields=["mask"])                       # step-by-step figure
+ko.viz.use("seaborn")  # or "matplotlib"
+ko.viz.trail(trace, fields=["mask"])  # step-by-step figure
 ko.viz.animate(trace, "pipeline.gif")
 ```
 
@@ -403,14 +413,14 @@ The executor is swappable: `Serial` (debugging), `Thread` (OpenCV and NumPy rele
 ### 5.5. Experiments
 
 ```python
-variants = ko.experiments.ablation(pipeline)                  # 2^n flag combinations
+variants = ko.experiments.ablation(pipeline)  # 2^n flag combinations
 variants += ko.experiments.grid(smooth_channel, sigma=[2, 4, 8, 16])
 variants += ko.experiments.sensitivity(refine, vary={"closing.size": [3, 9, 25, 61]})
 
 table = ko.Experiment(pipeline, variants, metrics=[ko.metrics.dice, ko.metrics.jaccard]).run(dataset)
-table.summary()                                     # mean, std, bootstrap CI per variant
-table.compare("full", "without smooth_channel")     # paired difference, Wilcoxon, Holm
-table.save("results/")                              # CSV + figures
+table.summary()  # mean, std, bootstrap CI per variant
+table.compare("full", "without smooth_channel")  # paired difference, Wilcoxon, Holm
+table.save("results/")  # CSV + figures
 ```
 
 Ablation reuses the prefix cache: combinations that start with the same enabled steps compute that prefix only once (the optimization from part 4 of the PDI project, made generic).
@@ -454,6 +464,33 @@ steps:
 - **`kiroshi.metrics`:** segmentation metrics (Dice, Jaccard, pixel confusion matrix, HD95) as functions that satisfy the `Metric` protocol.
 - **`kiroshi.viz`:** the `Plotter` protocol separates what to draw from how to draw it. `ko.viz.use("seaborn" | "matplotlib")` switches the backend globally; `with ko.viz.using("seaborn"):` switches it for a block. The high-level views (`overlay`, `grid`, `trail`, `animate`) only talk to the `Plotter`. The default palette is colorblind-safe.
 
+### 8.1. Coverage
+
+The `ops` namespaces are organized by task, not by library. The table maps what a project usually imports from each library to where it lives in kiroshi:
+
+| Task | Usually done with | kiroshi |
+| --- | --- | --- |
+| Read/write images and video, color order | `cv2.imread`, `cv2.VideoCapture`, `cv2.cvtColor(..., BGR2RGB)` | `ko.io` |
+| dtype, range and stacking | `np.clip`, `astype`, `np.stack`, `cv2.normalize` | `ko.array` |
+| Color spaces and channels | `cv2.cvtColor`, `cv2.split` | `ko.ops.color` |
+| Smoothing and denoising | `cv2.GaussianBlur`, `medianBlur`, `bilateralFilter`, `fastNlMeansDenoising` | `ko.ops.filters` |
+| Morphology | `cv2.morphologyEx`, `getStructuringElement` | `ko.ops.morph` |
+| Thresholding and region growing | `cv2.threshold`, `adaptiveThreshold`, `floodFill` | `ko.ops.threshold` |
+| Edges and gradients | `cv2.Canny`, `Sobel`, `Scharr`, `Laplacian` | `ko.ops.edges` |
+| Connected components and regions | `cv2.connectedComponentsWithStats`, `floodFill` | `ko.ops.regions` |
+| Contours and shape | `cv2.findContours`, `approxPolyDP`, `moments`, `convexHull` | `ko.ops.contour` |
+| Geometry | `cv2.resize`, `warpAffine`, `warpPerspective`, `flip`, `copyMakeBorder` | `ko.ops.geometry` |
+| Histograms and contrast | `cv2.calcHist`, `equalizeHist`, `createCLAHE`, `calcBackProject` | `ko.ops.histogram` |
+| Frequency domain | `np.fft`, `cv2.dft` | `ko.ops.frequency` |
+| Classic transforms | `cv2.distanceTransform`, `HoughLinesP`, `HoughCircles`, `watershed`, `matchTemplate` | `ko.ops.transforms` |
+| Features and matching | `cv2.ORB_create`, `SIFT_create`, `BFMatcher`, `findHomography` | `ko.ops.features` |
+| Inpainting | `cv2.inpaint` | `ko.ops.inpaint` |
+| Drawing on images | `cv2.line`, `rectangle`, `putText`, `drawContours` | `ko.ops.draw` |
+| Figures | `plt.subplots`, `imshow`, `contour`, `hist`, seaborn plots | `ko.viz` |
+| Metrics | hand-written Dice/Jaccard/confusion counts | `ko.metrics` |
+
+Every `ops` function has a fixed signature style: the array first, then keyword parameters with defaults, returning a new array of a documented type. OpenCV's flags and magic integers become `enum.StrEnum`s (`ko.ops.morph.Shape.ELLIPSE`, `ko.ops.inpaint.Method.TELEA`).
+
 ## 9. Execution and reproducibility
 
 - `RunContext` carries flags, observers, cache and executor; it is passed explicitly or set with `with ko.context(...)`.
@@ -477,9 +514,9 @@ steps:
 
 | Phase | Deliverable |
 | --- | --- |
-| 0 | Skeleton with `uv`, CI (lint, types, tests), this document |
+| 0 | Skeleton with `uv`, CI (lint, types, complexity, tests), this document (done) |
 | 1 | Core: `Frame`, `Params`, `@step`, `Machine`, `Pipeline`, `Parallel`, `Flags`, `Trace`, `run`; serial execution |
-| 2 | `ops`, `io`, `metrics`, `viz` (matplotlib and seaborn), thread and process executors, cache |
+| 2 | `types`, `array`, `io`, `ops` (by task, section 8.1), `metrics`, `viz` (matplotlib and seaborn), thread and process executors, cache |
 | 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics; YAML `PipelineSpec` |
 | 4 | GPU (CuPy), animations, documentation and release |
 | later | Port the PDI project to kiroshi as an acceptance test: results must match its current CSVs |
