@@ -66,6 +66,15 @@ class Apply(BaseModel):
         return write_field(frame, self.target, self.fn(*inputs, **self.kwargs))
 
     @property
+    def reads(self) -> tuple[str, ...]:
+        """Required inputs (optional `?` inputs are not required)."""
+        return tuple(ref for ref in self.sources if not ref.endswith(OPTIONAL))
+
+    @property
+    def writes(self) -> tuple[str, ...]:
+        return (self.target,)
+
+    @property
     def fingerprint(self) -> str | None:
         """Function, arguments and fields; `None` (not cacheable) for lambdas and nested functions."""
         qualname = getattr(self.fn, "__qualname__", "<lambda>")

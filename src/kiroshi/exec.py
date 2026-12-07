@@ -1,23 +1,30 @@
 """Executors: how independent tasks (parallel branches, batch items) are run."""
 
 from collections.abc import Callable, Iterable
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from contextvars import copy_context
 from typing import Protocol, runtime_checkable
+
+type Done = Callable[[], None] | None
+"""Called once after each finished task (progress reporting)."""
 
 
 @runtime_checkable
 class Executor(Protocol):
-    """Runs `fn` on every item and returns the results in input order."""
+    """Runs `fn` on every item and returns the results in input order; `on_done` is called after each item."""
 
-    def map[T, R](self, fn: Callable[[T], R], items: Iterable[T]) -> list[R]: ...
+    def map[T, R](self, fn: Callable[[T], R], items: Iterable[T], on_done: Done = None) -> list[R]: ...
 
 
 class Serial:
     """Runs the tasks one after the other, in the calling thread. The default; easiest to debug."""
 
-    def map[T, R](self, fn: Callable[[T], R], items: Iterable[T]) -> list[R]:
-        return [fn(item) for item in items]
+    def map[T, R](self, fn: Callable[[T], R], items: Iterable[T], on_done: Done = None) -> list[R]:
+        results: list[R] = []
+        for item in items:
+            results.append(fn(item))
+            _notify(on_done)
+        return results
 
     def __repr__(self) -> str:
         return "Serial()"
@@ -32,10 +39,9 @@ class Thread:
     def __init__(self, workers: int | None = None) -> None:
         self.workers = workers
 
-    def map[T, R](self, fn: Callable[[T], R], items: Iterable[T]) -> list[R]:
+    def map[T, R](self, fn: Callable[[T], R], items: Iterable[T], on_done: Done = None) -> list[R]:
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
-            futures = [pool.submit(copy_context().run, fn, item) for item in items]
-            return [future.result() for future in futures]
+            return _collect([pool.submit(copy_context().run, fn, item) for item in items], on_done)
 
     def __repr__(self) -> str:
         return f"Thread(workers={self.workers})"
@@ -48,13 +54,24 @@ class Process:
     run settings do not cross the process boundary: `ko.run_batch` passes flags and cache explicitly.
     """
 
-    def __init__(self, workers: int | None = None, chunksize: int = 1) -> None:
+    def __init__(self, workers: int | None = None) -> None:
         self.workers = workers
-        self.chunksize = chunksize
 
-    def map[T, R](self, fn: Callable[[T], R], items: Iterable[T]) -> list[R]:
+    def map[T, R](self, fn: Callable[[T], R], items: Iterable[T], on_done: Done = None) -> list[R]:
         with ProcessPoolExecutor(max_workers=self.workers) as pool:
-            return list(pool.map(fn, items, chunksize=self.chunksize))
+            return _collect([pool.submit(fn, item) for item in items], on_done)
 
     def __repr__(self) -> str:
         return f"Process(workers={self.workers})"
+
+
+def _notify(on_done: Done) -> None:
+    if on_done is not None:
+        on_done()
+
+
+def _collect[R](futures: list[Future[R]], on_done: Done) -> list[R]:
+    """Results in submission order; `on_done` runs as each task finishes (in whatever order)."""
+    for future in futures:
+        future.add_done_callback(lambda _: _notify(on_done))
+    return [future.result() for future in futures]

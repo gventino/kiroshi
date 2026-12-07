@@ -13,11 +13,13 @@ from kiroshi.core.apply import read_field
 from kiroshi.core.frame import Frame
 from kiroshi.core.node import Node
 from kiroshi.core.runtime import context, execute
+from kiroshi.core.wiring import check
 from kiroshi.data import Sample
 from kiroshi.exec import Executor, Serial
 from kiroshi.experiments import stats
 from kiroshi.experiments.variants import Variant
 from kiroshi.metrics import DEFAULT_METRICS, Metric, evaluate, names
+from kiroshi.progress import progress_line
 
 VARIANT, SAMPLE = "variant", "sample"
 
@@ -48,13 +50,29 @@ class Experiment:
         self.configured = [(variant, variant.apply_to(pipeline)) for variant in self.variants]
 
     def run(
-        self, dataset: Iterable[Sample], executor: Executor | None = None, cache: Cache | None = None
+        self,
+        dataset: Iterable[Sample],
+        executor: Executor | None = None,
+        cache: Cache | None = None,
+        progress: bool = False,
     ) -> ResultTable:
+        """Every variant on every sample. Each variant's wiring is checked first against the first sample."""
+        samples = list(dataset)
+        self.check(samples)
         task = partial(_evaluate_sample, self, cache)
-        per_sample = (executor or Serial()).map(task, list(dataset))
+        on_done = progress_line(len(samples), "experiment", progress)
+        return self._table((executor or Serial()).map(task, samples, on_done))
+
+    def _table(self, per_sample: list[list[dict[str, Any]]]) -> ResultTable:
+        """Rows grouped by variant (in the variants' order), samples in dataset order."""
         order = {variant.label: index for index, variant in enumerate(self.variants)}
         rows = sorted((row for rows in per_sample for row in rows), key=lambda row: order[row[VARIANT]])
         return ResultTable(pd.DataFrame(rows), names(self.metrics))
+
+    def check(self, samples: Sequence[Sample]) -> None:
+        """Raises `WiringError` if a variant reads a field that nothing writes (with its flags)."""
+        for variant, node in self.configured if samples else []:
+            check(node, samples[0].frame, variant.flags)
 
     def evaluate(self, sample: Sample, cache: Cache) -> list[dict[str, Any]]:
         """One row per variant for one sample."""

@@ -3,7 +3,8 @@ import pytest
 from pydantic import ValidationError
 
 import kiroshi as ko
-from steps import increment
+from kiroshi.errors import MergeConflictError, StepError
+from steps import increment, other_threshold, threshold_meta
 
 counted = increment.with_flag("count")
 
@@ -35,8 +36,9 @@ def breaks_mask(frame: ko.Frame) -> ko.Frame:
 
 def test_validate_frames_catches_broken_steps(frame: ko.Frame) -> None:
     assert ko.run(breaks_mask, frame).mask is not None
-    with ko.context(validate_frames=True), pytest.raises(ValidationError):
+    with ko.context(validate_frames=True), pytest.raises(StepError, match="breaks_mask") as failure:
         ko.run(breaks_mask, frame)
+    assert isinstance(failure.value.__cause__, ValidationError)
 
 
 def test_flags_of_lists_nested_flags() -> None:
@@ -46,3 +48,38 @@ def test_flags_of_lists_nested_flags() -> None:
         "count": [("outer", "increment"), ("outer", "inner", "increment")],
         "inner": [("outer", "inner")],
     }
+
+
+@ko.step
+def divides_by_zero(frame: ko.Frame) -> ko.Frame:
+    return frame.with_meta(x=1 / 0)
+
+
+@ko.step
+def scribbles_on_input(frame: ko.Frame) -> ko.Frame:
+    frame.image[0, 0] = 255
+    return frame
+
+
+def test_step_errors_say_where_and_with_what_input(frame: ko.Frame) -> None:
+    inner = ko.Pipeline.linear([increment, divides_by_zero], name="inner")
+    with pytest.raises(StepError) as failure:
+        ko.run(ko.Pipeline.linear([inner], name="outer"), frame.with_extra("gray", np.zeros((4, 6))))
+    message = str(failure.value)
+    assert "'outer / inner / divides_by_zero'" in message and "ZeroDivisionError" in message
+    assert "image: uint8 (4, 6, 3)" in message and "extras.gray: float64 (4, 6)" in message and "meta: n" in message
+    assert failure.value.path == ("outer", "inner", "divides_by_zero")
+    assert isinstance(failure.value.__cause__, ZeroDivisionError)
+
+
+def test_kiroshi_errors_are_not_wrapped(frame: ko.Frame) -> None:
+    with pytest.raises(MergeConflictError):
+        ko.run(ko.Parallel({"a": threshold_meta, "b": other_threshold}), frame)
+
+
+def test_frames_are_read_only(frame: ko.Frame) -> None:
+    assert not frame.image.flags.writeable
+    with pytest.raises(StepError, match="read-only"):
+        ko.run(scribbles_on_input, frame)
+    out = ko.run(ko.apply(np.copy), frame)  # outputs are frozen too
+    assert not out.image.flags.writeable

@@ -59,3 +59,6 @@ addopts = ["-ra", "--strict-markers"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["kiroshi", "steps", "shapes", "segment_lesions"]
+
+[tool.ruff.lint.pylint]
+max-args = 7  # keyword-only options of the batch entry points (node, samples, flags, executor, cache, progress)

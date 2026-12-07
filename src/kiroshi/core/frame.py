@@ -35,6 +35,7 @@ class Frame(BaseModel):
         _check_mask("mask", self.mask, self.image)
         _check_mask("reference", self.reference, self.image)
         _check_contour(self.contour)
+        freeze(self)
         return self
 
     @property
@@ -60,6 +61,18 @@ class Frame(BaseModel):
             raise KeyError(f"no extra {name!r}; available: {sorted(self.extras)}")
         return self.extras[name]
 
+    def arrays(self) -> list[NDArray[Any]]:
+        """Every array the frame holds (fixed fields and extras)."""
+        fixed = [self.image, self.mask, self.contour, self.reference]
+        return [array for array in [*fixed, *self.extras.values()] if array is not None]
+
+    def describe(self) -> str:
+        """One line per field, for error messages: dtype and shape of arrays, names of `meta` keys."""
+        names = ("image", "mask", "contour", "reference")
+        lines = [f"{name}: {_shape(getattr(self, name))}" for name in names if getattr(self, name) is not None]
+        lines += [f"extras.{name}: {_shape(array)}" for name, array in self.extras.items()]
+        return "; ".join(lines + ([f"meta: {', '.join(self.meta)}"] if self.meta else []))
+
     def validated(self) -> Frame:
         """Runs the validators again (used by `ko.run(..., validate=True)` on every step output)."""
         return type(self).model_validate(dict(self))
@@ -70,6 +83,19 @@ class Frame(BaseModel):
 
     def __hash__(self) -> int:
         return id(self)
+
+
+def freeze(frame: Frame) -> Frame:
+    """Makes every array of the frame read-only, so a step that modifies its input fails instead of
+    silently corrupting other branches, the cache or the trace. Costs nothing: no data is copied."""
+    for array in frame.arrays():
+        if array.flags.writeable:
+            array.flags.writeable = False
+    return frame
+
+
+def _shape(array: NDArray[Any]) -> str:
+    return f"{array.dtype} {tuple(array.shape)}"
 
 
 def _check_mask(name: str, mask: Mask | None, image: Image) -> None:

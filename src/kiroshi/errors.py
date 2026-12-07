@@ -23,3 +23,26 @@ class MergeConflictError(KiroshiError):
 
 class MissingParamsError(KiroshiError):
     """A step whose parameters have no defaults was called before `configure`."""
+
+
+class StepError(KiroshiError):
+    """A step failed; says where (`path`), with what input, and chains the original exception.
+
+    Errors that kiroshi raises itself (invalid machines, merge conflicts, ...) are not wrapped.
+    """
+
+    def __init__(self, message: str, path: tuple[str, ...] = ()) -> None:
+        super().__init__(message)
+        self.path = path
+
+    def __reduce__(self) -> tuple[type[StepError], tuple[str, tuple[str, ...]]]:
+        # only the message and the path cross process boundaries (the input frame can be large)
+        return (StepError, (str(self), self.path))
+
+
+class WiringError(KiroshiError):
+    """A step reads a field that no earlier step writes (found by `ko.check` before running)."""
+
+    def __init__(self, problems: list[str]) -> None:
+        super().__init__("\n".join(["pipeline wiring problems:", *(f"  - {problem}" for problem in problems)]))
+        self.problems = problems

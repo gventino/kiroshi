@@ -10,8 +10,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from kiroshi.cache import Cache, fingerprint, key_of, remember, step_key
 from kiroshi.core.flags import Flags
-from kiroshi.core.frame import Frame
+from kiroshi.core.frame import Frame, freeze
 from kiroshi.core.node import Node
+from kiroshi.errors import KiroshiError, StepError
 from kiroshi.exec import Executor, Serial
 
 type Path = tuple[str, ...]
@@ -87,9 +88,24 @@ def execute(node: Node, frame: Frame, name: str | None = None) -> Frame:
         return frame
     token = _path.set(path)
     try:
-        return _timed(settings, node, frame, path)
+        return _guarded(settings, node, frame, path)
     finally:
         _path.reset(token)
+
+
+def _guarded(settings: RunContext, node: Node, frame: Frame, path: Path) -> Frame:
+    """Runs the node; a foreign exception becomes a `StepError` that says where and with what input."""
+    try:
+        return _timed(settings, node, frame, path)
+    except KiroshiError:
+        raise
+    except Exception as error:
+        raise _step_error(path, frame, error) from error
+
+
+def _step_error(path: Path, frame: Frame, error: Exception) -> StepError:
+    where = " / ".join(path)
+    return StepError(f"step {where!r} failed: {type(error).__name__}: {error}\n  input: {frame.describe()}", path)
 
 
 def _timed(settings: RunContext, node: Node, frame: Frame, path: Path) -> Frame:
@@ -98,6 +114,7 @@ def _timed(settings: RunContext, node: Node, frame: Frame, path: Path) -> Frame:
     start = perf_counter()
     result = _compute(settings.cache, node, frame)
     seconds = perf_counter() - start
+    freeze(result)
     if settings.validate_frames:
         result = result.validated()
     for observer in settings.observers:

@@ -1,6 +1,6 @@
 """`@step`: turns a plain function into a pipeline node."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from importlib import import_module
 from typing import Any, NamedTuple, overload
 
@@ -24,6 +24,10 @@ class FunctionStep(BaseModel):
     flag: str | None = None
     params_type: type[Params] | None = None
     params: Params | None = None
+    reads: tuple[str, ...] | None = None
+    """Fields the step needs (`mask`, `extras.channel`, ...); `None` if undeclared (not checked)."""
+    writes: tuple[str, ...] | None = None
+    """Fields the step may write; `None` if undeclared (anything may be written)."""
 
     def __call__(self, frame: Frame) -> Frame:
         if self.params_type is None:
@@ -57,8 +61,8 @@ class FunctionStep(BaseModel):
     def __reduce__(self) -> tuple[Any, ...]:
         # `@ko.step` rebinds the function's module name to the step, so the function cannot be pickled by
         # reference; pickle a (module, qualname) reference instead and resolve it back to the function.
-        state = (_reference(self.fn), self.name, self.flag, self.params_type, self.params)
-        return (_rebuild, state)
+        fields = {name: getattr(self, name) for name in ("name", "flag", "params_type", "params", "reads", "writes")}
+        return (_rebuild, (_reference(self.fn), fields))
 
     def __repr__(self) -> str:
         flag = f", flag={self.flag!r}" if self.flag else ""
@@ -71,7 +75,12 @@ def step(fn: StepFunction, /) -> FunctionStep: ...
 
 @overload
 def step(
-    *, params: type[Params] | None = None, flag: str | None = None, name: str | None = None
+    *,
+    params: type[Params] | None = None,
+    flag: str | None = None,
+    name: str | None = None,
+    reads: Sequence[str] | None = None,
+    writes: Sequence[str] | None = None,
 ) -> Callable[[Callable[..., Frame]], FunctionStep]: ...
 
 
@@ -82,10 +91,13 @@ def step(
     params: type[Params] | None = None,
     flag: str | None = None,
     name: str | None = None,
+    reads: Sequence[str] | None = None,
+    writes: Sequence[str] | None = None,
 ) -> FunctionStep | Callable[[Callable[..., Frame]], FunctionStep]:
     """Declares a step: `@ko.step` for `f(frame)`, or `@ko.step(params=P, flag="x")` for `f(frame, p: P)`.
 
     The parameters start from `P()`; if `P` has required fields, call `.configure(...)` before running it.
+    `reads` and `writes` declare the fields the step uses, so `ko.check` can verify the pipeline's wiring.
     """
 
     def wrap(function: Callable[..., Frame]) -> FunctionStep:
@@ -95,6 +107,8 @@ def step(
             flag=flag,
             params_type=params,
             params=_defaults(params),
+            reads=None if reads is None else tuple(reads),
+            writes=None if writes is None else tuple(writes),
         )
 
     return wrap(fn) if fn is not None else wrap
@@ -134,12 +148,6 @@ def _unwrap(target: object) -> object:
     return target.fn if isinstance(target, FunctionStep) else target
 
 
-def _rebuild(
-    fn: Callable[..., Frame] | _Reference,
-    name: str,
-    flag: str | None,
-    params_type: type[Params] | None,
-    params: Params | None,
-) -> FunctionStep:
+def _rebuild(fn: Callable[..., Frame] | _Reference, fields: dict[str, Any]) -> FunctionStep:
     function: Any = _unwrap(_resolve(fn.module, fn.qualname)) if isinstance(fn, _Reference) else fn
-    return FunctionStep(fn=function, name=name, flag=flag, params_type=params_type, params=params)
+    return FunctionStep(fn=function, **fields)

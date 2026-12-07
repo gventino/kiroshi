@@ -3,9 +3,9 @@
 from importlib.metadata import version
 
 from kiroshi import array, cache, errors, exec, experiments, io, metrics, ops, viz
-from kiroshi.api import run, run_batch, trace
+from kiroshi.api import run, run_batch, trace, trace_batch
 from kiroshi.cache import DiskCache, MemoryCache
-from kiroshi.core import merge
+from kiroshi.core import merge, wiring
 from kiroshi.core.apply import Apply, apply
 from kiroshi.core.configure import configure, configure_all
 from kiroshi.core.flags import Flags
@@ -18,8 +18,10 @@ from kiroshi.core.params import Params
 from kiroshi.core.runtime import Observer, RunContext, context
 from kiroshi.core.step import FunctionStep, step
 from kiroshi.core.trace import Trace, TraceEvent
+from kiroshi.core.wiring import check
 from kiroshi.data import Dataset, ImageFolder, PairedFolder, Sample, Samples
 from kiroshi.experiments import Experiment, ResultTable, Variant
+from kiroshi.progress import Progress
 from kiroshi.spec import ParallelSpec, PipelineSpec, StepSpec, register
 from kiroshi.types import Contour, Gray, Image, Kernel, Mask, Points
 
@@ -51,6 +53,7 @@ __all__ = [
     "Pipeline",
     "PipelineSpec",
     "Points",
+    "Progress",
     "ResultTable",
     "RunContext",
     "Sample",
@@ -64,6 +67,7 @@ __all__ = [
     "apply",
     "array",
     "cache",
+    "check",
     "configure",
     "configure_all",
     "context",
@@ -82,6 +86,8 @@ __all__ = [
     "step",
     "to_mermaid",
     "trace",
+    "trace_batch",
     "viz",
     "walk",
+    "wiring",
 ]

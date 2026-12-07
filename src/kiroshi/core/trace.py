@@ -62,6 +62,14 @@ class Trace:
         with self._lock:
             (open_nodes[-1].children if open_nodes else self.roots).append(event)
 
+    def __getstate__(self) -> dict[str, list[TraceEvent]]:
+        # the lock and the context variable only matter while recording; a finished trace pickles its events
+        return {"roots": self.roots}
+
+    def __setstate__(self, state: dict[str, list[TraceEvent]]) -> None:
+        self.__init__()
+        self.roots = state["roots"]
+
     def flat(self) -> list[TraceEvent]:
         """Every event in execution order (parents before their children)."""
         return [event for root in self.roots for event in root.walk()]
