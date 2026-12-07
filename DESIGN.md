@@ -31,7 +31,7 @@ import kiroshi as ko
 1. **Functions first.** A step is a function `(Frame, Params) -> Frame` registered with `@ko.step`. No subclassing of a `State` base class.
 2. **Composition over inheritance.** Pipelines, machines and parallel branches are all `Node`s and nest freely. Extra behavior (caching, tracing, flags) is added through wrappers and observers, not subclasses.
 3. **Protocols over hierarchies.** Contracts are `typing.Protocol`s (`Node`, `Executor`, `Plotter`, `Metric`, `Dataset`). Any object that satisfies the contract works.
-4. **Pydantic for configuration, dataclasses for data.** Parameters, flags and pipeline specs are frozen pydantic models: validated, serializable to JSON/YAML and comparable. Images travel in a `Frame` (a frozen dataclass), because validating `ndarray`s at every step would be expensive.
+4. **Pydantic everywhere.** Parameters, flags, pipeline specs, machines and the `Frame` itself are frozen pydantic models: validated, serializable and comparable, with one uniform API. The `Frame` uses `arbitrary_types_allowed` for its arrays, and its validators only check cheap things (dtype, number of dimensions, matching shapes). Steps build new frames with `Frame.replace(...)`, which goes through `model_copy(update=...)` and therefore skips revalidation in the hot path; `ko.run` validates each step's output only in debug mode.
 5. **Immutability.** Every step returns a new `Frame`; nothing is modified in place. That makes tracing and parallelism safe.
 6. **Fixed conventions.** Images are RGB `uint8` or `float32` in [0, 1]; masks are `bool`; coordinates are `(x, y)`. Conversions to and from OpenCV (BGR, 0/255) happen only at the edges (`io` and `ops`).
 7. **Idiomatic Python.** `pathlib`, `functools`, context managers, useful `__repr__`s, no metaclass magic.
@@ -42,7 +42,7 @@ import kiroshi as ko
 src/kiroshi/
 ├── __init__.py          public API: step, Params, Frame, Pipeline, Machine, Parallel, run, ...
 ├── core/
-│   ├── frame.py         Frame (immutable context)
+│   ├── frame.py         Frame (immutable context: fixed fields + extras)
 │   ├── params.py        Params (pydantic base) and Flags
 │   ├── step.py          @step, FunctionStep
 │   ├── machine.py       Machine, Transition, Pipeline (linear sugar)
@@ -80,13 +80,16 @@ classDiagram
     direction LR
 
     class Frame {
-        <<dataclass, frozen>>
+        <<pydantic, frozen>>
         +image: ndarray
-        +layers: Mapping~str, ndarray~
+        +mask: ndarray | None
+        +contour: ndarray | None
+        +reference: ndarray | None
+        +extras: Mapping~str, ndarray~
         +meta: Mapping~str, Any~
-        +with_image(image) Frame
-        +with_layer(name, array) Frame
-        +get(name) ndarray
+        +replace(**fields) Frame
+        +with_extra(name, array) Frame
+        +extra(name) ndarray
     }
 
     class Params {
@@ -109,11 +112,13 @@ classDiagram
     }
 
     class Machine {
-        +nodes: dict~str, Node~
-        +transitions: list~Transition~
+        <<pydantic, frozen>>
+        +name: str
+        +nodes: Mapping~str, Node~
+        +transitions: tuple~Transition~
         +initial: str
-        +finals: set~str~
-        +validate(deep) Machine
+        +finals: frozenset~str~
+        +flag: str | None
         +to_mermaid(deep) str
     }
 
@@ -135,8 +140,10 @@ classDiagram
     }
 
     class Parallel {
-        +branches: dict~str, Node~
-        +merge: Merge
+        <<pydantic, frozen>>
+        +name: str
+        +branches: Mapping~str, Node~
+        +merge: Merge = strict
     }
 
     class Merge {
@@ -196,10 +203,9 @@ classDiagram
     }
 
     class Sample {
-        <<dataclass, frozen>>
+        <<pydantic, frozen>>
         +id: str
         +frame: Frame
-        +reference: ndarray | None
     }
 
     class Metric {
@@ -278,7 +284,22 @@ classDiagram
     Backend <|.. CupyBackend
 ```
 
-The realization arrows (`<|..`) are protocols, not inheritance: `FunctionStep`, `Machine` and `Parallel` only need `name`, `flag` and `__call__`. The only real base classes are `Params`, `Flags`, `Variant` and `Transition`, all `pydantic.BaseModel`s.
+The realization arrows (`<|..`) are protocols, not inheritance: `FunctionStep`, `Machine` and `Parallel` only need `name`, `flag` and `__call__`. Data and configuration types (`Frame`, `Sample`, `Params`, `Flags`, `Variant`, `Transition`, `Machine`, `Parallel`) are frozen `pydantic.BaseModel`s; behavior comes from protocols and plain functions, not from class hierarchies.
+
+### 4.1. Frame
+
+`Frame` has fixed fields for what almost every image pipeline produces, plus `extras` for anything else:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `image` | `ndarray` (H, W, 3) RGB or (H, W) | the current image |
+| `mask` | `ndarray[bool]` (H, W) or `None` | the current segmentation |
+| `contour` | `ndarray[float]` (N, 2) of `(x, y)` or `None` | the current contour |
+| `reference` | `ndarray[bool]` (H, W) or `None` | ground truth, if any; steps never change it |
+| `extras` | `Mapping[str, ndarray]` | intermediate arrays (channels, hair masks, distance maps...) |
+| `meta` | `Mapping[str, Any]` | scalars and small values (thresholds, measures, ids) |
+
+Validators check that `mask` and `reference` are boolean and share the image's height and width. Replacing `mask` drops the old `contour` unless a new one is given, so a stale contour never survives a new mask.
 
 ## 5. The API in use
 
@@ -297,12 +318,12 @@ class Smooth(ko.Params):
 
 @ko.step(params=Smooth, flag="smooth_channel")
 def smooth_channel(frame: ko.Frame, p: Smooth) -> ko.Frame:
-    return frame.with_layer("channel", ops.filters.gaussian(frame.get("channel"), p.sigma))
+    return frame.with_extra("channel", ops.filters.gaussian(frame.extra("channel"), p.sigma))
 
 
 @ko.step  # no parameters and no flag: always runs
 def otsu(frame: ko.Frame) -> ko.Frame:
-    return frame.with_layer("mask", ops.threshold.otsu(frame.get("channel")))
+    return frame.replace(mask=ops.threshold.otsu(frame.extra("channel")))
 ```
 
 `@ko.step` returns a `FunctionStep`: calling it with a `Frame` runs the function with the default parameters, and `smooth_channel.configure(sigma=4)` returns another step with new (pydantic-validated) parameters.
@@ -325,14 +346,30 @@ pipeline = ko.Pipeline.linear(
         refine,                            # a sub-machine used as a step
         ko.Parallel(                       # branches over the same Frame, merged at the end
             {"asymmetry": asymmetry, "border": border_irregularity},
-            merge=ko.merge.layers,
-        ),
+        ),                                 # default merge: fail if two branches write the same field
     ],
     name="segmentation",
 )
 ```
 
-Beyond linear pipelines, `Machine` accepts guarded transitions (`machine.add_transition("otsu", "region_growing", when=lambda f: f.meta["contrast"] < 20)`), like the state machine engine in the PDI project.
+Beyond linear pipelines, a `Machine` is declared in one call and validated on construction:
+
+```python
+segment = ko.Machine(
+    name="segment",
+    nodes={"measure": measure_contrast, "otsu": otsu, "grow": region_growing, "refine": refine},
+    transitions=[
+        ko.Transition("measure", "grow", when=lambda f: f.meta["contrast"] < 20),
+        ko.Transition("measure", "otsu"),
+        ko.Transition("otsu", "refine"),
+        ko.Transition("grow", "refine"),
+    ],
+    initial="measure",
+    finals={"refine"},
+)
+```
+
+There is no `add_state`/`add_transition`: to change a machine, build a new one (`segment.model_copy(update=...)` or a helper such as `ko.replace_node(segment, "otsu", other)`).
 
 ### 5.3. Running, flags and tracing
 
@@ -347,7 +384,7 @@ for event in trace.flat():                                 # includes the steps 
     print(" / ".join(event.path), f"{event.seconds:.3f}s")
 
 ko.viz.use("seaborn")                                      # or "matplotlib"
-ko.viz.trail(trace, layers=["mask"])                       # step-by-step figure
+ko.viz.trail(trace, fields=["mask"])                       # step-by-step figure
 ko.viz.animate(trace, "pipeline.gif")
 ```
 
@@ -397,7 +434,7 @@ steps:
 
 - **States** are `Node`s. A `Machine` is also a `Node`, so machines nest.
 - **Transitions** have an optional guard. The first guard that holds fires, in insertion order.
-- **`validate()`** reports unreachable states, dead ends, shadowed guards and cycles with no way out. With `deep=True` it also validates sub-machines.
+- **Declarative and validated on construction.** A `Machine` is a frozen model built in one call. Its validator rejects unknown states, unreachable states, dead ends, shadowed guards and cycles with no way out, raising `InvalidMachine`. Sub-machines are validated when they are built, so a composed machine is always valid.
 - **A global step limit** per run guards against accidental cycles.
 - **Hierarchical tracing:** each `TraceEvent` has a `path` (`("segmentation", "refine", "opening")`) and `children`. `flat()` lists everything in execution order; `tree()` returns the tree.
 - **Mermaid:** `to_mermaid(deep=True)` draws sub-machines as composite states.
@@ -406,6 +443,7 @@ steps:
 
 - Any `Node` may declare `flag="name"`. Without a flag it always runs.
 - `Flags` is a pydantic model with the state of each flag. Sources, from lowest to highest priority: defaults in code, a YAML file, environment variables (`KIROSHI_FLAG_SMOOTH_CHANNEL=0`) and arguments to `ko.run`.
+- **Parallel merge:** by default (`ko.merge.strict`) the branches' outputs are combined field by field and a `MergeConflict` is raised if two branches wrote the same field or the same `extras`/`meta` key. Other policies (`ko.merge.last_wins`, `ko.merge.namespaced`) are opt-in.
 - `ko.flags_of(pipeline)` lists a pipeline's flags, including those inside sub-machines, and reports duplicate names.
 - Ablation is just a generator of `Flags`.
 
@@ -446,9 +484,11 @@ steps:
 | 4 | GPU (CuPy), animations, documentation and release |
 | later | Port the PDI project to kiroshi as an acceptance test: results must match its current CSVs |
 
-## 13. Open questions
+## 13. Decisions
 
-- Should `Frame` hold free named layers (`layers["mask"]`) or fixed fields (`image`, `mask`, `contour`) plus an extra dict? The proposal is free layers with constants for the common names.
-- Default merge policy for `Parallel`: fail on conflicting layers, or last one wins?
-- Should `Machine` be mutable while being built (`add_state`) and frozen by `validate()`, or built declaratively in one call?
-- Should `Frame` also be a pydantic model (with `arbitrary_types_allowed`), accepting the cost for a uniform API?
+| Question | Decision |
+| --- | --- |
+| Free named layers or fixed fields in `Frame`? | Fixed fields (`image`, `mask`, `contour`, `reference`) plus `extras` and `meta` (section 4.1) |
+| Default merge policy for `Parallel`? | Fail on conflicting fields or keys (`ko.merge.strict`) |
+| Mutable `Machine` builder or declarative construction? | Declarative, in one call, validated on construction |
+| Should `Frame` be a pydantic model? | Yes, frozen, with `arbitrary_types_allowed` and cheap validators; `replace` skips revalidation |
