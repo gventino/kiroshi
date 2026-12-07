@@ -1,19 +1,20 @@
 """`Experiment`: evaluates variants of a pipeline on a dataset; `ResultTable`: the results and their statistics."""
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from kiroshi.api import run_batch
 from kiroshi.cache import Cache, MemoryCache
 from kiroshi.core.apply import read_field
 from kiroshi.core.frame import Frame
 from kiroshi.core.node import Node
+from kiroshi.core.runtime import context, execute
 from kiroshi.data import Sample
-from kiroshi.exec import Executor
+from kiroshi.exec import Executor, Serial
 from kiroshi.experiments import stats
 from kiroshi.experiments.variants import Variant
 from kiroshi.metrics import DEFAULT_METRICS, Metric, evaluate, names
@@ -27,7 +28,9 @@ class Experiment:
     """Runs every variant on every sample and scores `prediction` against `reference` with `metrics`.
 
     `measures` adds columns computed from each output frame (for example `lambda f: {"area": f.meta["area"]}`).
-    Variants share a cache (a `MemoryCache` by default), so steps common to several variants run once.
+    Samples are processed one at a time (in parallel with `executor`): each sample runs every variant with a
+    cache of its own, so steps shared by several variants run once per sample and memory stays bounded by
+    one sample's frames. Pass a `DiskCache` as `cache` to also reuse results between runs.
     """
 
     def __init__(
@@ -42,22 +45,25 @@ class Experiment:
             raise ValueError("variant labels must be unique")
         self.pipeline, self.variants, self.metrics, self.measures = pipeline, list(variants), list(metrics), measures
         self.prediction, self.reference = fields
+        self.configured = [(variant, variant.apply_to(pipeline)) for variant in self.variants]
 
     def run(
         self, dataset: Iterable[Sample], executor: Executor | None = None, cache: Cache | None = None
     ) -> ResultTable:
-        samples, shared = list(dataset), cache if cache is not None else MemoryCache()
-        rows = [row for variant in self.variants for row in self._rows(variant, samples, executor, shared)]
+        task = partial(_evaluate_sample, self, cache)
+        per_sample = (executor or Serial()).map(task, list(dataset))
+        order = {variant.label: index for index, variant in enumerate(self.variants)}
+        rows = sorted((row for rows in per_sample for row in rows), key=lambda row: order[row[VARIANT]])
         return ResultTable(pd.DataFrame(rows), names(self.metrics))
 
-    def _rows(
-        self, variant: Variant, samples: list[Sample], executor: Executor | None, cache: Cache
-    ) -> list[dict[str, Any]]:
-        node = variant.apply_to(self.pipeline)
-        outputs = run_batch(node, samples, flags=variant.flags, executor=executor, cache=cache)
-        return [
-            {VARIANT: variant.label, SAMPLE: out.id, **variant.columns(), **self._scores(out.frame)} for out in outputs
-        ]
+    def evaluate(self, sample: Sample, cache: Cache) -> list[dict[str, Any]]:
+        """One row per variant for one sample."""
+        rows: list[dict[str, Any]] = []
+        for variant, node in self.configured:
+            with context(flags=variant.flags, cache=cache):
+                frame = execute(node, sample.frame)
+            rows.append({VARIANT: variant.label, SAMPLE: sample.id, **variant.columns(), **self._scores(frame)})
+        return rows
 
     def _scores(self, frame: Frame) -> dict[str, Any]:
         measured = dict(self.measures(frame)) if self.measures is not None else {}
@@ -67,6 +73,11 @@ class Experiment:
         prediction = read_field(frame, self.prediction)
         predicted = prediction if prediction is not None else np.zeros_like(reference)
         return evaluate(predicted, reference, self.metrics) | measured
+
+
+def _evaluate_sample(experiment: Experiment, cache: Cache | None, sample: Sample) -> list[dict[str, Any]]:
+    """Module-level so that it pickles for `ko.exec.Process`; the default cache lives only for this sample."""
+    return experiment.evaluate(sample, cache if cache is not None else MemoryCache(max_items=None))
 
 
 class ResultTable:

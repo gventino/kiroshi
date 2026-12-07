@@ -136,3 +136,10 @@ def test_duplicate_labels_and_unknown_variants() -> None:
     table = ko.Experiment(segmentation(), [ko.experiments.baseline()]).run(dataset()[:1])
     with pytest.raises(KeyError, match="variants"):
         table.values("nope", "dice")
+
+
+def test_experiment_gives_the_same_table_with_processes() -> None:
+    variants = ko.experiments.ablation(segmentation(), ["fill", "open"])
+    serial = ko.Experiment(segmentation(), variants).run(dataset()[:3])
+    parallel = ko.Experiment(segmentation(), variants).run(dataset()[:3], executor=ko.exec.Process(workers=2))
+    assert serial.data.equals(parallel.data) and serial.variants == [v.label for v in variants]
