@@ -24,7 +24,7 @@ import kiroshi as ko
 
 - Reimplementing algorithms that OpenCV and scikit-image already provide.
 - Distributed orchestration (Prefect, Airflow). The target is one machine with many cores.
-- GPU: deferred to phase 4, but the backend interface exists from the start (section 10).
+- GPU: planned and documented (section 10), not implemented. The design keeps the door open: `ops` are pure array-in/array-out functions and `core` never computes on pixels.
 - Neural networks.
 
 ## 2. Principles
@@ -80,7 +80,7 @@ src/kiroshi/
 │   ├── plotter.py       Plotter protocol; MatplotlibPlotter, SeabornPlotter; use()
 │   ├── views.py         overlay, image grid, trace trail
 │   └── animate.py       Trace -> GIF/MP4
-└── backend.py           Backend (NumPy today; CuPy in phase 4)
+└── backend.py           (planned, section 10) Backend: NumPy, CuPy, OpenCV T-API
 ```
 
 ## 4. Entities
@@ -505,11 +505,24 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 - Cache keys are chained: the root frame is hashed once, and each step's output key is derived from its input key and the step's fingerprint (function and parameters), so arrays are never re-hashed. Only plain steps are cached, and steps built from lambdas or nested functions are skipped because their names do not identify them. `MemoryCache` is per process; `DiskCache` is shared between processes and runs.
 - `ko.exec.Process` pickles tasks: nodes must be importable (no lambdas), and `ko.run_batch` passes flags and cache to each task explicitly.
 
-## 10. GPU (phase 4)
+## 10. GPU (planned, not implemented)
 
-- `Backend` exposes `xp` (the array module: `numpy` or `cupy`) and the device transfers.
-- Operations in `ops` with an equivalent in `cupyx.scipy.ndimage` get a second implementation; the rest fall back to the CPU with an explicit transfer, recorded in the trace.
-- Nothing in `core` depends on the backend, so phase 4 does not change the API.
+**Status:** documented only. There is no NVIDIA GPU available to test on, and GPU code that is never run breaks silently, so nothing ships until it can run in tests. The `Backend` and its implementations in the diagram of section 4 are this plan, not existing code.
+
+**Why the current design does not need to change:**
+
+- `ops` are pure functions (arrays in, arrays out) behind one module per task, so each can get a second implementation without touching its callers.
+- `core` (machines, flags, tracing, merge) never computes on pixels. Only three places touch array contents and would need a device-aware path: `Frame` validation (dtype and shape only, already device-agnostic), the cache's content hash (`tobytes`, which needs the array on the host) and `io`/`viz` (which need host arrays anyway).
+
+**Plan:**
+
+1. `Backend` protocol in `kiroshi/backend.py`: `xp` (the array module), `to_device(array)`, `to_host(array)`, and a name used in the trace.
+2. Two candidate backends:
+   - **CuPy** (NVIDIA, CUDA): `cupy` arrays, with `cupyx.scipy.ndimage` for filters, morphology, labelling and distance transforms. Needs NVIDIA hardware to test.
+   - **OpenCV T-API** (`cv2.UMat`, OpenCL): runs on integrated Intel/AMD GPUs too, so it could be tested on a laptop. It covers the `cv2` functions `ops` already wraps, but only those: NumPy code paths stay on the CPU.
+3. Dispatch per operation: `ops` functions look at the input array type (NumPy, CuPy, `UMat`) and call the matching implementation; an operation without one copies to the host, runs on the CPU and records the transfer in the trace, so slow paths are visible.
+4. `ko.context(backend="cupy")` moves the root frame to the device once and `io`/`viz` move results back, so pipelines and steps written today keep working unchanged.
+5. CI: the NumPy path keeps running everywhere; GPU tests are marked and run only on a machine that has the device.
 
 ## 11. Tooling
 
@@ -526,7 +539,8 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 | 1 | Core: `Frame`, `Params`, `@step`, `Machine`, `Pipeline`, `Parallel` (merge policies), `Flags`, `Trace`, `run`, `context`, `flags_of`, `to_mermaid`; serial and thread executors (done) |
 | 2 | `types`, `array`, `io`, datasets, `ops` (by task, section 8.1) with `ko.apply`, `metrics`, `viz` (matplotlib and seaborn, trails, GIFs), process executor, `run_batch`, memory and disk caches (done) |
 | 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics, `ko.configure`; YAML/JSON `PipelineSpec` (done) |
-| 4 | GPU (CuPy), animations, documentation and release |
+| 4 | MP4 animations, API documentation and release |
+| later | GPU backends (section 10), once there is hardware to test them |
 | later | Port the PDI project to kiroshi as an acceptance test: results must match its current CSVs |
 
 ## 13. Decisions

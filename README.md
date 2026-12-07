@@ -9,7 +9,8 @@ import kiroshi as ko
 ```
 
 > Status: core (frames, steps, state machines, parallel branches, feature flags, tracing), `ops`, `io`,
-> `metrics`, `viz`, batch execution, caching, experiments and YAML specs work. GPU comes next. See [DESIGN.md](DESIGN.md).
+> `metrics`, `viz`, batch execution, caching, experiments and YAML specs work. GPU support is planned but not
+> implemented (see section 10 of [DESIGN.md](DESIGN.md)).
 
 ```python
 import numpy as np
