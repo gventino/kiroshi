@@ -8,6 +8,7 @@ from contextvars import ContextVar
 from importlib import import_module
 from typing import Any, Literal, Protocol, runtime_checkable
 
+import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
 
@@ -36,7 +37,11 @@ class MatplotlibPlotter:
     """Plain matplotlib: no extra dependency."""
 
     def image(self, ax: Axes, image: Image, title: str = "") -> None:
-        ax.imshow(image, cmap=None if is_color(image) else "gray")
+        if is_color(image):
+            ax.imshow(image)
+        else:  # masks on a fixed 0-1 scale, so an all-True mask is white instead of normalized to black
+            limits = (0, 1) if image.dtype == np.bool_ else (None, None)
+            ax.imshow(image, cmap="gray", vmin=limits[0], vmax=limits[1])
         ax.set_title(title)
         ax.set_axis_off()
 

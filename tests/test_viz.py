@@ -104,3 +104,8 @@ def test_trail_shows_what_each_step_wrote() -> None:
     assert fields == ["extras.saturation", "mask", "auto", "contour"]  # the skipped step wrote nothing
     assert all(event.input is not event.frame for event in trace.leaves() if not event.skipped)
     assert viz.render(trace.leaves()[0].frame, "extras.saturation").ndim == 2
+
+
+def test_constant_masks_are_not_normalized_to_black() -> None:
+    fig = viz.show(np.ones((8, 8), bool))
+    assert fig.axes[0].get_images()[0].get_clim() == (0, 1)
