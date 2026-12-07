@@ -541,7 +541,7 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 | 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics, `ko.configure`; YAML/JSON `PipelineSpec` (done) |
 | 4 | MP4 animations, API documentation and release |
 | later | GPU backends (section 10), once there is hardware to test them |
-| later | Port the PDI project to kiroshi as an acceptance test: results must match its current CSVs |
+| done | Port of the PDI project's final pipeline as an acceptance test (`demo/`): masks and shape measures identical on the 100 validation images |
 
 ## 13. Decisions
 
