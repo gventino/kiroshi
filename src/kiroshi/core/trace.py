@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from threading import Lock
 
 from kiroshi.core.frame import Frame
@@ -11,10 +11,11 @@ from kiroshi.core.runtime import Path
 
 @dataclass(frozen=True, slots=True)
 class TraceEvent:
-    """One node execution. `frame` is the node's output (its input, if it was skipped)."""
+    """One node execution: its `input` and `frame` (output; the input itself if it was skipped)."""
 
     path: Path
     frame: Frame
+    input: Frame
     seconds: float = 0.0
     skipped: bool = False
     children: tuple[TraceEvent, ...] = ()
@@ -30,30 +31,36 @@ class TraceEvent:
             yield from child.walk()
 
 
+@dataclass(frozen=True, slots=True)
+class _Open:
+    input: Frame
+    children: list[TraceEvent] = field(default_factory=list[TraceEvent])
+
+
 class Trace:
     """Observer that builds the execution tree. Safe with parallel branches: each branch runs in its own context."""
 
     def __init__(self) -> None:
         self.roots: list[TraceEvent] = []
         self._lock = Lock()
-        # Each open node has its own list collecting the children that finish inside it.
-        self._open: ContextVar[tuple[list[TraceEvent], ...]] = ContextVar(f"trace_{id(self)}", default=())
+        # Each open node keeps its input and a list collecting the children that finish inside it.
+        self._open: ContextVar[tuple[_Open, ...]] = ContextVar(f"trace_{id(self)}", default=())
 
     def on_enter(self, path: Path, frame: Frame) -> None:
-        self._open.set((*self._open.get(), []))
+        self._open.set((*self._open.get(), _Open(frame)))
 
     def on_exit(self, path: Path, frame: Frame, seconds: float) -> None:
-        *outer, children = self._open.get()
+        *outer, node = self._open.get()
         self._open.set(tuple(outer))
-        self._add(TraceEvent(path, frame, seconds, children=tuple(children)))
+        self._add(TraceEvent(path, frame, node.input, seconds, children=tuple(node.children)))
 
     def on_skip(self, path: Path, frame: Frame) -> None:
-        self._add(TraceEvent(path, frame, skipped=True))
+        self._add(TraceEvent(path, frame, frame, skipped=True))
 
     def _add(self, event: TraceEvent) -> None:
         open_nodes = self._open.get()
         with self._lock:
-            (open_nodes[-1] if open_nodes else self.roots).append(event)
+            (open_nodes[-1].children if open_nodes else self.roots).append(event)
 
     def flat(self) -> list[TraceEvent]:
         """Every event in execution order (parents before their children)."""

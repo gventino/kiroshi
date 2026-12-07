@@ -12,6 +12,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from kiroshi.core.frame import Frame
+from kiroshi.core.merge import changes
 from kiroshi.core.trace import Trace, TraceEvent
 from kiroshi.ops import draw
 from kiroshi.types import Image, Mask
@@ -61,19 +62,43 @@ def compare(image: Image, prediction: Mask, reference: Mask, title: str = "", ax
 
 
 def render(frame: Frame, field: str = "auto") -> Image:
-    """A frame as one picture: its mask over the image, its contour, or the image itself (`auto` picks the richest)."""
-    image = frame.image
-    if field in {"auto", "contour"} and frame.contour is not None:
-        return draw.polyline(image, frame.contour)
-    if field in {"auto", "mask"} and frame.mask is not None:
-        return draw.overlay(image, frame.mask)
-    return image
+    """A frame as one picture. `field` is `image`, `mask`, `contour`, `extras.<name>` (shown in gray)
+    or `auto`: the contour if there is one, else the mask over the image, else the image."""
+    if field.startswith("extras."):
+        return frame.extra(field.removeprefix("extras."))
+    pictures = (_RENDERERS[name](frame) for name in _PREFERENCE.get(field, ()))
+    return next((picture for picture in pictures if picture is not None), frame.image)
 
 
-def trail(trace: Trace, field: str = "auto", columns: int = 4) -> Figure:
-    """Every executed step's output (skipped steps are labelled), in execution order."""
+def _contour_picture(frame: Frame) -> Image | None:
+    return None if frame.contour is None else draw.polyline(frame.image, frame.contour)
+
+
+def _mask_picture(frame: Frame) -> Image | None:
+    return None if frame.mask is None else draw.overlay(frame.image, frame.mask)
+
+
+_RENDERERS = {"contour": _contour_picture, "mask": _mask_picture}
+_PREFERENCE = {"auto": ("contour", "mask"), "contour": ("contour",), "mask": ("mask",)}
+
+
+def changed_field(event: TraceEvent) -> str:
+    """The field a step wrote, to show what it did: contour, mask, image, or its last new or replaced extra."""
+    written = changes(event.input, event.frame)
+    fixed = [name for name in ("contour", "mask", "image") if name in written]
+    extras = [key for key in written if key.startswith("extras.")]
+    return [*fixed, *extras[-1:], "auto"][0]
+
+
+def trail(trace: Trace, field: str = "changed", columns: int = 4) -> Figure:
+    """Each step is shown by `field`, or with `field="changed"` (the default) by the field it wrote."""
     events = trace.leaves()
-    return grid({_label(event): render(event.frame, field) for event in events}, columns)
+    shown = {_label(event): render(event.frame, _field(event, field)) for event in events}
+    return grid(shown, columns)
+
+
+def _field(event: TraceEvent, field: str) -> str:
+    return changed_field(event) if field == "changed" else field
 
 
 def _label(event: TraceEvent) -> str:

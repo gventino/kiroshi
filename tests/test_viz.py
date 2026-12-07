@@ -96,3 +96,11 @@ def test_use_sets_the_global_backend() -> None:
 def test_figure_layout() -> None:
     fig, axes = viz.figure(5, columns=2)
     assert len(axes) == 5 and len(fig.axes) == 6
+
+
+def test_trail_shows_what_each_step_wrote() -> None:
+    trace = ko.trace(segmentation(), frame_with_disk(), flags={"open": False})
+    fields = [viz.changed_field(event) for event in trace.leaves()]
+    assert fields == ["extras.saturation", "mask", "auto", "contour"]  # the skipped step wrote nothing
+    assert all(event.input is not event.frame for event in trace.leaves() if not event.skipped)
+    assert viz.render(trace.leaves()[0].frame, "extras.saturation").ndim == 2

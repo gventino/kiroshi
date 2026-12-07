@@ -2,7 +2,21 @@
 
 from kiroshi.viz.animate import animate, frames_of
 from kiroshi.viz.plotter import Backend, MatplotlibPlotter, Plotter, SeabornPlotter, current, use, using
-from kiroshi.viz.views import bars, boxes, compare, figure, grid, histogram, lines, overlay, render, save, show, trail
+from kiroshi.viz.views import (
+    bars,
+    boxes,
+    changed_field,
+    compare,
+    figure,
+    grid,
+    histogram,
+    lines,
+    overlay,
+    render,
+    save,
+    show,
+    trail,
+)
 
 __all__ = [
     "Backend",
@@ -12,6 +26,7 @@ __all__ = [
     "animate",
     "bars",
     "boxes",
+    "changed_field",
     "compare",
     "current",
     "figure",
