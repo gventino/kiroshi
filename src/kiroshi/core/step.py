@@ -6,6 +6,7 @@ from typing import Any, NamedTuple, overload
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from kiroshi.cache import function_identity
 from kiroshi.core.frame import Frame
 from kiroshi.core.params import Params
 from kiroshi.errors import MissingParamsError
@@ -38,12 +39,12 @@ class FunctionStep(BaseModel):
 
     @property
     def fingerprint(self) -> str | None:
-        """Function and parameters; `None` (not cacheable) for lambdas and nested functions."""
-        qualname = getattr(self.fn, "__qualname__", "<lambda>")
-        if "<" in qualname:
+        """Function (code and captured values) and parameters; `None` if the function cannot be identified."""
+        identity = function_identity(self.fn)
+        if identity is None:
             return None
         params = self.params.model_dump_json() if self.params is not None else ""
-        return f"step:{self.fn.__module__}.{qualname}:{params}"
+        return f"step:{identity}:{params}"
 
     def configure(self, **changes: Any) -> FunctionStep:
         """Same step with some parameters changed (validated by the `Params` model)."""

@@ -52,18 +52,28 @@ def baseline(label: str = "baseline") -> Variant:
 
 
 def ablation(node: Node, flags: Sequence[str] | None = None) -> list[Variant]:
-    """Every on/off combination of `flags` (default: every flag in `node`), starting with all of them on."""
+    """Every on/off combination of `flags` (default: every flag in `node`), starting with all of them on.
+
+    All on is labelled `full`; all off is `none`, or `none of a, b` when `flags` is a subset of the
+    pipeline's flags (the others keep their defaults, so it is not the bare pipeline).
+    """
     names = list(flags) if flags is not None else sorted(flags_of(node))
-    combinations = cartesian((True, False), repeat=len(names))
-    return [
-        Variant(label=_ablation_label(names, states), flags=Flags(enabled=dict(zip(names, states, strict=True))))
-        for states in combinations
-    ]
+    subset = set(names) != set(flags_of(node))
+    variants: list[Variant] = []
+    for states in cartesian((True, False), repeat=len(names)):
+        enabled = Flags(enabled=dict(zip(names, states, strict=True)))
+        variants.append(Variant(label=_ablation_label(names, states, subset), flags=enabled))
+    return variants
 
 
-def _ablation_label(names: Sequence[str], states: Sequence[bool]) -> str:
+def _ablation_label(names: Sequence[str], states: Sequence[bool], subset: bool) -> str:
     on, off = _split(names, states)
-    return _partial_label(on, off) if off else "full"
+    label = _partial_label(on, off) if off else "full"
+    return _qualified(label, names) if subset else label
+
+
+def _qualified(label: str, names: Sequence[str]) -> str:
+    return f"none of {', '.join(names)}" if label == "none" else label
 
 
 def _split(names: Sequence[str], states: Sequence[bool]) -> tuple[list[str], list[str]]:

@@ -66,7 +66,7 @@ def test_ablation_variants() -> None:
     assert len(variants) == 8 and variants[0].label == "full" and variants[-1].label == "none"
     assert {variant.label for variant in variants} >= {"without open", "only smooth"}
     assert variants[-1].flags.enabled == {"fill": False, "open": False, "smooth": False}
-    assert [v.label for v in ko.experiments.ablation(segmentation(), ["open"])] == ["full", "none"]
+    assert [v.label for v in ko.experiments.ablation(segmentation(), ["open"])] == ["full", "none of open"]
 
 
 def test_grid_sensitivity_and_product() -> None:
@@ -94,10 +94,10 @@ def test_stats_helpers() -> None:
 def test_experiment_scores_every_variant_on_every_sample() -> None:
     variants = [ko.experiments.baseline("full"), *ko.experiments.ablation(segmentation(), ["fill"])[1:]]
     table = ko.Experiment(segmentation(), variants).run(dataset())
-    assert len(table.data) == 16 and table.variants == ["full", "none"]
-    full, without_fill = table.values("full", "dice"), table.values("none", "dice")
+    assert len(table.data) == 16 and table.variants == ["full", "none of fill"]
+    full, without_fill = table.values("full", "dice"), table.values("none of fill", "dice")
     assert (full > without_fill).all() and full.mean() > 0.97
-    comparison = table.compare("full", "none")
+    comparison = table.compare("full", "none of fill")
     assert comparison["difference"] > 0 and comparison["better"] == 8 and comparison["p"] < 0.05
     summary = table.summary().loc["full"].to_dict()
     assert float(summary["ci_low"]) <= full.mean() <= float(summary["ci_high"])
@@ -143,3 +143,20 @@ def test_experiment_gives_the_same_table_with_processes() -> None:
     serial = ko.Experiment(segmentation(), variants).run(dataset()[:3])
     parallel = ko.Experiment(segmentation(), variants).run(dataset()[:3], executor=ko.exec.Process(workers=2))
     assert serial.data.equals(parallel.data) and serial.variants == [v.label for v in variants]
+
+
+def test_ablation_of_a_subset_says_which_flags() -> None:
+    labels = [v.label for v in ko.experiments.ablation(segmentation(), ["open", "fill"])]
+    assert labels == ["full", "without fill", "without open", "none of open, fill"]
+    assert ko.experiments.ablation(segmentation())[-1].label == "none"
+
+
+def test_evaluation_at_the_original_resolution() -> None:
+    blank_reference = ko.apply(np.zeros_like).on("reference")  # the output's reference is useless...
+    shrink = ko.apply(ops.geometry.resize, size=(32, 32)).on("mask")
+    small = ko.Pipeline.linear([segmentation(), shrink, blank_reference], name="small")
+    samples = dataset()[:2]
+    at_output = ko.Experiment(small, [ko.experiments.baseline()]).run(samples)
+    at_input = ko.Experiment(small, [ko.experiments.baseline()], resolution="input").run(samples)
+    assert (at_output.values("baseline", "dice") == 0).all()
+    assert (at_input.values("baseline", "dice") > 0.8).all()  # ...the input's, at 64 x 64, is the real one

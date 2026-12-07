@@ -2,7 +2,7 @@
 
 from importlib.metadata import version
 
-from kiroshi import array, cache, errors, exec, experiments, io, metrics, ops, viz
+from kiroshi import array, cache, errors, exec, experiments, io, metrics, ops, tables, viz
 from kiroshi.api import run, run_batch, trace, trace_batch
 from kiroshi.cache import DiskCache, MemoryCache
 from kiroshi.core import merge, wiring
@@ -84,6 +84,7 @@ __all__ = [
     "run",
     "run_batch",
     "step",
+    "tables",
     "to_mermaid",
     "trace",
     "trace_batch",

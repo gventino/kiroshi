@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -56,19 +57,29 @@ def test_equal_content_shares_the_cache_and_parameters_do_not() -> None:
     assert (memory.hits, memory.misses) == (1, 3)
 
 
-def test_lambdas_and_nested_functions_are_not_cached() -> None:
-    @ko.step
-    def local(frame: ko.Frame) -> ko.Frame:
-        return frame
+def test_nested_functions_are_identified_by_code_and_captured_values() -> None:
+    def scaled(factor: float) -> ko.Apply:
+        def multiply(image: Image) -> Image:
+            return image * factor
 
+        return ko.apply(multiply)
+
+    assert scaled(2.0).fingerprint == scaled(2.0).fingerprint != scaled(3.0).fingerprint
+    lock = object()  # a captured value without a stable description
+
+    def opaque(image: Image) -> Image:
+        assert lock is not None
+        return image
+
+    assert ko.apply(opaque).fingerprint is None
     identity: Callable[[Image], Image] = lambda image: image  # noqa: E731
-    assert local.fingerprint is None and ko.apply(identity).fingerprint is None
+    assert ko.apply(identity).fingerprint is not None
     assert counted_blur.fingerprint is not None and ko.apply(ops.filters.gaussian, sigma=1).fingerprint is not None
 
 
 def test_memory_cache_evicts_least_recently_used() -> None:
-    memory = ko.MemoryCache(max_items=2)
     frames = [image_frame(seed) for seed in range(3)]
+    memory = ko.MemoryCache(max_bytes=2 * frames[0].image.nbytes)
     for index, frame in enumerate(frames):
         memory.put(str(index), frame)
     assert memory.get("0") is None and memory.get("2") is frames[2] and len(memory) == 2
@@ -110,3 +121,36 @@ def test_run_batch_with_a_shared_disk_cache(tmp_path: Path) -> None:
     ko.run_batch(counted_blur, samples, cache=disk)
     assert calls == []  # the first run happened in the workers, the second one only read the cache
     assert len(list(tmp_path.glob("*.pkl"))) == 3
+
+
+def test_memory_cache_limits_bytes_and_reports(tmp_path: Path) -> None:
+    frames = [image_frame(seed) for seed in range(3)]
+    memory = ko.MemoryCache(max_bytes=frames[0].image.nbytes)
+    for index, frame in enumerate(frames):
+        memory.put(str(index), frame)
+    assert len(memory) == 1 and memory.get("2") is frames[2] and memory.get("0") is None
+    assert memory.stats() == {"entries": 1, "bytes": frames[0].image.nbytes, "hits": 1, "misses": 1}
+    memory.clear()
+    assert len(memory) == 0 and memory.bytes == 0
+
+
+def test_disk_cache_limits_size_clears_and_reports(tmp_path: Path) -> None:
+    frames = [image_frame(seed) for seed in range(3)]
+    unlimited = ko.DiskCache(tmp_path / "a")
+    unlimited.put("x", frames[0])
+    one_file = unlimited.stats()["bytes"]
+    disk = ko.DiskCache(tmp_path / "b", max_bytes=int(one_file * 1.5))
+    for index, frame in enumerate(frames):
+        disk.put(str(index), frame)
+    assert disk.stats()["entries"] == 1 and disk.get("2") is not None and disk.get("0") is None
+    assert (disk.hits, disk.misses) == (1, 1)
+    disk.clear()
+    assert disk.stats()["entries"] == 0
+
+
+def test_editing_a_function_changes_its_identity() -> None:
+    namespace: dict[str, Any] = {}
+    exec("def f(image):\n    return image + 1", namespace)
+    before = ko.apply(namespace["f"]).fingerprint
+    exec("def f(image):\n    return image + 2", namespace)
+    assert before is not None and before != ko.apply(namespace["f"]).fingerprint

@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
+from kiroshi.cache import function_identity, value_key
 from kiroshi.core.frame import Frame
 
 _FIELDS = frozenset({"image", "mask", "contour", "reference"})
@@ -76,12 +77,13 @@ class Apply(BaseModel):
 
     @property
     def fingerprint(self) -> str | None:
-        """Function, arguments and fields; `None` (not cacheable) for lambdas and nested functions."""
-        qualname = getattr(self.fn, "__qualname__", "<lambda>")
-        if "<" in qualname:
+        """Function (code and captured values), arguments and fields; `None` if something cannot be identified."""
+        identity = function_identity(self.fn)
+        arguments = [value_key(value) for value in self.kwargs.values()]
+        if identity is None or None in arguments:
             return None
-        arguments = repr(sorted(self.kwargs.items()))
-        return f"apply:{self.fn.__module__}.{qualname}:{arguments}:{','.join(self.sources)}->{self.target}"
+        names = ",".join(f"{key}={value}" for key, value in zip(self.kwargs, arguments, strict=True))
+        return f"apply:{identity}:{names}:{','.join(self.sources)}->{self.target}"
 
     def on(self, *sources: str, into: str | None = None) -> Apply:
         """Reads `sources` (positional inputs, in order) and writes into `into` (default: the first source).

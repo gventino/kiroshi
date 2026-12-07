@@ -3,11 +3,12 @@
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from functools import partial
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
 
+from kiroshi import ops
 from kiroshi.cache import Cache, MemoryCache
 from kiroshi.core.apply import read_field
 from kiroshi.core.frame import Frame
@@ -20,10 +21,13 @@ from kiroshi.experiments import stats
 from kiroshi.experiments.variants import Variant
 from kiroshi.metrics import DEFAULT_METRICS, Metric, evaluate, names
 from kiroshi.progress import progress_line
+from kiroshi.types import Mask
 
 VARIANT, SAMPLE = "variant", "sample"
 
 type Measures = Callable[[Frame], Mapping[str, float]]
+type Resolution = Literal["output", "input"]
+"""Where masks are compared: at the pipeline's output size, or at the input's (original) size."""
 
 
 class Experiment:
@@ -42,11 +46,13 @@ class Experiment:
         metrics: Sequence[Metric] = DEFAULT_METRICS,
         measures: Measures | None = None,
         fields: tuple[str, str] = ("mask", "reference"),
+        resolution: Resolution = "output",
     ) -> None:
         if len({variant.label for variant in variants}) != len(variants):
             raise ValueError("variant labels must be unique")
         self.pipeline, self.variants, self.metrics, self.measures = pipeline, list(variants), list(metrics), measures
         self.prediction, self.reference = fields
+        self.resolution = resolution
         self.configured = [(variant, variant.apply_to(pipeline)) for variant in self.variants]
 
     def run(
@@ -80,22 +86,32 @@ class Experiment:
         for variant, node in self.configured:
             with context(flags=variant.flags, cache=cache):
                 frame = execute(node, sample.frame)
-            rows.append({VARIANT: variant.label, SAMPLE: sample.id, **variant.columns(), **self._scores(frame)})
+            original = sample.frame if self.resolution == "input" else None
+            rows.append(
+                {VARIANT: variant.label, SAMPLE: sample.id, **variant.columns(), **self._scores(frame, original)}
+            )
         return rows
 
-    def _scores(self, frame: Frame) -> dict[str, Any]:
+    def _scores(self, frame: Frame, original: Frame | None) -> dict[str, Any]:
+        """Metrics against the output's reference, or against the input's (prediction resized) for `input`."""
         measured = dict(self.measures(frame)) if self.measures is not None else {}
-        reference = read_field(frame, self.reference)
+        reference = read_field(original or frame, self.reference)
         if reference is None:
             return measured
         prediction = read_field(frame, self.prediction)
-        predicted = prediction if prediction is not None else np.zeros_like(reference)
+        predicted = _sized(prediction, reference) if prediction is not None else np.zeros_like(reference)
         return evaluate(predicted, reference, self.metrics) | measured
+
+
+def _sized(prediction: Mask, reference: Mask) -> Mask:
+    """The prediction at the reference's size (nearest neighbour), so masks of any resolution compare."""
+    height, width = reference.shape[:2]
+    return prediction if prediction.shape[:2] == (height, width) else ops.geometry.resize(prediction, (width, height))
 
 
 def _evaluate_sample(experiment: Experiment, cache: Cache | None, sample: Sample) -> list[dict[str, Any]]:
     """Module-level so that it pickles for `ko.exec.Process`; the default cache lives only for this sample."""
-    return experiment.evaluate(sample, cache if cache is not None else MemoryCache(max_items=None))
+    return experiment.evaluate(sample, cache if cache is not None else MemoryCache(max_bytes=None))
 
 
 class ResultTable:
