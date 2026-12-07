@@ -68,6 +68,12 @@ class Apply(BaseModel):
         _check_signature(self.fn, len(sources), self.kwargs)
         return self.model_copy(update={"sources": sources, "target": into or sources[0]})
 
+    def configure(self, **changes: Any) -> Apply:
+        """Same step with some keyword arguments changed (checked against the function's signature)."""
+        kwargs = {**self.kwargs, **changes}
+        _check_signature(self.fn, len(self.sources), kwargs)
+        return self.model_copy(update={"kwargs": kwargs})
+
     def named(self, name: str) -> Apply:
         return self.model_copy(update={"name": name})
 

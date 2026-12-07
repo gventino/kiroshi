@@ -2,11 +2,12 @@
 
 from importlib.metadata import version
 
-from kiroshi import array, cache, errors, exec, io, metrics, ops, viz
+from kiroshi import array, cache, errors, exec, experiments, io, metrics, ops, viz
 from kiroshi.api import run, run_batch, trace
 from kiroshi.cache import DiskCache, MemoryCache
 from kiroshi.core import merge
 from kiroshi.core.apply import Apply, apply
+from kiroshi.core.configure import configure, configure_all
 from kiroshi.core.flags import Flags
 from kiroshi.core.frame import Frame
 from kiroshi.core.inspect import flags_of, to_mermaid, walk
@@ -18,6 +19,7 @@ from kiroshi.core.runtime import Observer, RunContext, context
 from kiroshi.core.step import FunctionStep, step
 from kiroshi.core.trace import Trace, TraceEvent
 from kiroshi.data import Dataset, ImageFolder, PairedFolder, Sample, Samples
+from kiroshi.experiments import Experiment, ResultTable, Variant
 from kiroshi.types import Contour, Gray, Image, Kernel, Mask, Points
 
 __version__ = version("kiroshi-optics")
@@ -28,6 +30,7 @@ __all__ = [
     "Contour",
     "Dataset",
     "DiskCache",
+    "Experiment",
     "Flags",
     "Frame",
     "FunctionStep",
@@ -45,19 +48,24 @@ __all__ = [
     "Params",
     "Pipeline",
     "Points",
+    "ResultTable",
     "RunContext",
     "Sample",
     "Samples",
     "Trace",
     "TraceEvent",
     "Transition",
+    "Variant",
     "__version__",
     "apply",
     "array",
     "cache",
+    "configure",
+    "configure_all",
     "context",
     "errors",
     "exec",
+    "experiments",
     "flags_of",
     "io",
     "merge",
