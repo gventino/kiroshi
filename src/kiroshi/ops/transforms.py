@@ -63,5 +63,5 @@ def best_match(image: Image, template: Image, method: Matching = Matching.CORREL
     """(x, y, score) of the template's best top-left position."""
     scores = match_template(image, template, method)
     low, high, low_at, high_at = cv2.minMaxLoc(scores)
-    x, y = low_at if method is Matching.SQUARED_DIFFERENCE else high_at
-    return int(x), int(y), float(low if method is Matching.SQUARED_DIFFERENCE else high)
+    x, y = low_at if method == Matching.SQUARED_DIFFERENCE else high_at
+    return int(x), int(y), float(low if method == Matching.SQUARED_DIFFERENCE else high)

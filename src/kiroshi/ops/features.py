@@ -31,7 +31,7 @@ class Keypoints:
 
 
 def _create(detector: Detector, limit: int) -> Any:
-    if detector is Detector.ORB:
+    if detector == Detector.ORB:
         return cv2.ORB.create(nfeatures=limit)
     return cv2.SIFT.create(nfeatures=limit)
 

@@ -74,7 +74,7 @@ src/kiroshi/
 ├── cache.py             prefix cache (memory and disk)
 ├── experiments/
 │   ├── variants.py      grid, ablation, sensitivity -> lists of Variant
-│   ├── experiment.py    Experiment (itself a Machine) and ResultTable
+│   ├── experiment.py    Experiment and ResultTable
 │   └── stats.py         bootstrap CI, Wilcoxon, Holm
 ├── viz/
 │   ├── plotter.py       Plotter protocol; MatplotlibPlotter, SeabornPlotter; use()
@@ -408,7 +408,7 @@ A disabled step becomes the identity and shows up in the trace with `skipped=Tru
 ```python
 dataset = ko.io.PairedFolder("data/images", "data/masks", reference_suffix="_segmentation.png")
 
-results = ko.run_batch(pipeline, dataset, executor=ko.exec.Process(workers=8), cache="disk")
+results = ko.run_batch(pipeline, dataset, executor=ko.exec.Process(workers=8), cache=ko.DiskCache(".cache"))
 ```
 
 The executor is swappable: `Serial` (debugging), `Thread` (OpenCV and NumPy release the GIL in most operations) and `Process`. `Parallel` branches use the executor from the `RunContext`.
@@ -416,17 +416,18 @@ The executor is swappable: `Serial` (debugging), `Thread` (OpenCV and NumPy rele
 ### 5.5. Experiments
 
 ```python
-variants = ko.experiments.ablation(pipeline)  # 2^n flag combinations
-variants += ko.experiments.grid(smooth_channel, sigma=[2, 4, 8, 16])
-variants += ko.experiments.sensitivity(refine, vary={"closing.size": [3, 9, 25, 61]})
+variants = ko.experiments.ablation(pipeline)  # 2^n flag combinations, "full" first
+variants += ko.experiments.grid({"smooth_channel": {"sigma": [2, 4, 16]}})
+variants += ko.experiments.sensitivity({"refine.closing": {"size": [3, 25, 61]}})  # one parameter at a time
 
 table = ko.Experiment(pipeline, variants, metrics=[ko.metrics.dice, ko.metrics.jaccard]).run(dataset)
-table.summary()  # mean, std, bootstrap CI per variant
-table.compare("full", "without smooth_channel")  # paired difference, Wilcoxon, Holm
-table.save("results/")  # CSV + figures
+table.summary("dice")  # mean, std, median, bootstrap CI per variant
+table.compare("full", "without smooth_channel")  # paired difference, CI, Wilcoxon, rank-biserial r
+table.against("full")  # every variant against "full", Holm-adjusted p-values
+table.save("results/")  # results.csv and means.csv
 ```
 
-Ablation reuses the prefix cache: combinations that start with the same enabled steps compute that prefix only once (the optimization from part 4 of the PDI project, made generic).
+Parameters are changed by path (`ko.configure(pipeline, "refine.closing", size=25)`), so a variant never rebuilds the pipeline by hand. Ablation reuses the prefix cache: combinations that start with the same enabled steps compute that prefix only once (the optimization from part 4 of the PDI project, made generic). `Experiment` is a plain class: its phases are short enough that a state machine would add ceremony without adding structure.
 
 ### 5.6. Configuration files
 
@@ -435,13 +436,16 @@ Ablation reuses the prefix cache: combinations that start with the same enabled 
 name: segmentation
 flags: {smooth_channel: true, remove_hair: false}
 steps:
-  - {step: geometry.standardize, size: 1024}
-  - {step: color.channel, name: s}
-  - {step: user.smooth_channel, sigma: 8}
-  - {step: threshold.otsu}
+  - {op: ops.geometry.standardize, args: {longest: 1024}}
+  - {op: ops.color.channel, args: {name: saturation}, into: extras.s}
+  - {op: smooth_channel, args: {sigma: 8}}            # a step registered with ko.register
+  - {op: ops.threshold.otsu, inputs: [extras.s], into: mask}
+  - name: refine                                      # a nested pipeline
+    steps:
+      - {op: ops.morph.closing, args: {size: 9}, inputs: [mask]}
 ```
 
-`ko.PipelineSpec` reads and writes this format; user steps are found through a registry (`ko.register` or entry points).
+`ko.PipelineSpec` reads and writes this format (`load`, `save`, `build`, `from_node`). `op` is a function in `kiroshi.ops`, any importable function (`package.module:function`) or a registered step. The input list is called `inputs` and not `on` because YAML 1.1 reads `on` as a boolean. Only linear pipelines (possibly nested) can be described; guarded machines and parallel blocks stay in code.
 
 ## 6. State machine
 
@@ -521,7 +525,7 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 | 0 | Skeleton with `uv`, CI (lint, types, complexity, tests), this document (done) |
 | 1 | Core: `Frame`, `Params`, `@step`, `Machine`, `Pipeline`, `Parallel` (merge policies), `Flags`, `Trace`, `run`, `context`, `flags_of`, `to_mermaid`; serial and thread executors (done) |
 | 2 | `types`, `array`, `io`, datasets, `ops` (by task, section 8.1) with `ko.apply`, `metrics`, `viz` (matplotlib and seaborn, trails, GIFs), process executor, `run_batch`, memory and disk caches (done) |
-| 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics; YAML `PipelineSpec` |
+| 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics, `ko.configure`; YAML/JSON `PipelineSpec` (done) |
 | 4 | GPU (CuPy), animations, documentation and release |
 | later | Port the PDI project to kiroshi as an acceptance test: results must match its current CSVs |
 

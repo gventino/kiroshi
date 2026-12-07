@@ -56,14 +56,14 @@ _CHANNELS = {
 
 def convert(image: Image, space: Space) -> Image:
     """RGB image in another color space (OpenCV's ranges: for `uint8` HSV, hue goes up to 180)."""
-    if space is Space.RGB:
+    if space == Space.RGB:
         return image
     return np.asarray(cv2.cvtColor(image, _FROM_RGB[space]))
 
 
 def to_rgb(image: Image, space: Space) -> Image:
     """Back from `space` to RGB."""
-    if space is Space.RGB:
+    if space == Space.RGB:
         return image
     return np.asarray(cv2.cvtColor(image, _TO_RGB[space]))
 

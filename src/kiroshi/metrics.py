@@ -31,12 +31,10 @@ class Confusion(BaseModel):
 
     @classmethod
     def of(cls, prediction: Mask, reference: Mask) -> Confusion:
-        return cls(
-            tp=int(np.count_nonzero(prediction & reference)),
-            fp=int(np.count_nonzero(prediction & ~reference)),
-            fn=int(np.count_nonzero(~prediction & reference)),
-            tn=int(np.count_nonzero(~prediction & ~reference)),
-        )
+        tp = int(np.count_nonzero(prediction & reference))
+        fp = int(np.count_nonzero(prediction)) - tp
+        fn = int(np.count_nonzero(reference)) - tp
+        return cls(tp=tp, fp=fp, fn=fn, tn=prediction.size - tp - fp - fn)
 
     @property
     def dice(self) -> float:
@@ -107,8 +105,18 @@ def hd95(prediction: Mask, reference: Mask) -> float:
     """
     if not (prediction.any() and reference.any()):
         return 0.0 if prediction.any() == reference.any() else float(np.hypot(*prediction.shape[:2]))
-    distances = np.concatenate([_distances(prediction, reference), _distances(reference, prediction)])
+    # Distances between points of the union's bounding box stay inside it, so cropping is exact and much cheaper.
+    box = _union_box(prediction, reference)
+    a, b = prediction[box], reference[box]
+    distances = np.concatenate([_distances(a, b), _distances(b, a)])
     return float(np.percentile(distances, _HD_PERCENTILE))
+
+
+def _union_box(a: Mask, b: Mask) -> tuple[slice, slice]:
+    """Bounding box of `a | b` with a one-pixel margin (inside the image)."""
+    union = a | b
+    rows, cols = np.flatnonzero(union.any(axis=1)), np.flatnonzero(union.any(axis=0))
+    return slice(max(rows[0] - 1, 0), rows[-1] + 2), slice(max(cols[0] - 1, 0), cols[-1] + 2)
 
 
 def _boundary(mask: Mask) -> Mask:
@@ -117,16 +125,32 @@ def _boundary(mask: Mask) -> Mask:
 
 def _distances(source: Mask, target: Mask) -> np.ndarray:
     """Distance from each boundary pixel of `source` to the nearest boundary pixel of `target`."""
-    to_target = cv2.distanceTransform(mask_to_cv(~_boundary(target)), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
-    return np.asarray(to_target, np.float64)[_boundary(source)]
+    to_target = np.asarray(cv2.distanceTransform(mask_to_cv(~_boundary(target)), cv2.DIST_L2, cv2.DIST_MASK_PRECISE))
+    return to_target[_boundary(source)].astype(np.float64)
 
 
 DEFAULT_METRICS: tuple[Metric, ...] = (dice, jaccard, precision, recall, specificity, hd95)
 
 
+_FROM_CONFUSION: dict[Metric, str] = {
+    dice: "dice",
+    jaccard: "jaccard",
+    precision: "precision",
+    recall: "recall",
+    specificity: "specificity",
+    accuracy: "accuracy",
+}
+
+
 def evaluate(prediction: Mask, reference: Mask, metrics: Sequence[Metric] = DEFAULT_METRICS) -> dict[str, float]:
-    """`{metric name: score}` for one prediction."""
-    return {metric.__name__: metric(prediction, reference) for metric in metrics}
+    """`{metric name: score}` for one prediction; the pixel counts are computed once for all overlap scores."""
+    confusion = Confusion.of(prediction, reference)
+    return {metric.__name__: _score(metric, confusion, prediction, reference) for metric in metrics}
+
+
+def _score(metric: Metric, confusion: Confusion, prediction: Mask, reference: Mask) -> float:
+    name = _FROM_CONFUSION.get(metric)
+    return getattr(confusion, name) if name is not None else metric(prediction, reference)
 
 
 def names(metrics: Sequence[Metric]) -> list[str]:
