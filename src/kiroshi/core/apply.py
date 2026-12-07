@@ -1,0 +1,94 @@
+"""`ko.apply`: any array function as a pipeline step, reading and writing frame fields."""
+
+import inspect
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict
+
+from kiroshi.core.frame import Frame
+
+_FIELDS = frozenset({"image", "mask", "contour", "reference"})
+_MAPPINGS = frozenset({"extras", "meta"})
+
+
+def read_field(frame: Frame, ref: str) -> Any:
+    """Value of `image`, `mask`, `contour`, `reference`, `extras.<name>` or `meta.<name>`."""
+    mapping, _, key = _parse(ref)
+    if mapping in _FIELDS:
+        return getattr(frame, mapping)
+    return frame.extra(key) if mapping == "extras" else frame.meta[key]
+
+
+def write_field(frame: Frame, ref: str, value: Any) -> Frame:
+    """Frame with `ref` set to `value` (a new mask drops the old contour, as in `Frame.replace`)."""
+    mapping, _, key = _parse(ref)
+    if mapping in _FIELDS:
+        return frame.replace(**{mapping: value})
+    return frame.with_extra(key, value) if mapping == "extras" else frame.with_meta(**{key: value})
+
+
+def _parse(ref: str) -> tuple[str, str, str]:
+    mapping, dot, key = ref.partition(".")
+    valid = (mapping in _FIELDS and not dot) or (mapping in _MAPPINGS and bool(key))
+    if not valid:
+        raise ValueError(f"invalid field {ref!r}: use image, mask, contour, reference, extras.<name> or meta.<name>")
+    return mapping, dot, key
+
+
+class Apply(BaseModel):
+    """Calls `fn(*inputs, **kwargs)` with values read from `sources` and stores the result in `target`."""
+
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+
+    fn: Callable[..., Any]
+    kwargs: dict[str, Any]
+    sources: tuple[str, ...] = ("image",)
+    target: str = "image"
+    name: str
+    flag: str | None = None
+
+    def __call__(self, frame: Frame) -> Frame:
+        inputs = [read_field(frame, ref) for ref in self.sources]
+        return write_field(frame, self.target, self.fn(*inputs, **self.kwargs))
+
+    def on(self, *sources: str, into: str | None = None) -> Apply:
+        """Reads `sources` (positional inputs, in order) and writes into `into` (default: the first source)."""
+        for ref in (*sources, into or sources[0]):
+            _parse(ref)
+        _check_signature(self.fn, len(sources), self.kwargs)
+        return self.model_copy(update={"sources": sources, "target": into or sources[0]})
+
+    def named(self, name: str) -> Apply:
+        return self.model_copy(update={"name": name})
+
+    def with_flag(self, flag: str | None) -> Apply:
+        return self.model_copy(update={"flag": flag})
+
+    def __repr__(self) -> str:
+        arguments = ", ".join(f"{key}={value!r}" for key, value in self.kwargs.items())
+        return f"apply({self.name}({arguments}): {', '.join(self.sources)} -> {self.target})"
+
+
+def apply(fn: Callable[..., Any], /, **kwargs: Any) -> Apply:
+    """Step that runs `fn(frame.image, **kwargs)` and stores the result in `frame.image`.
+
+    Use `.on(...)` to read other fields or several inputs and to write elsewhere, for example
+    `ko.apply(ops.threshold.otsu).on("extras.channel", into="mask")`. Keyword names are checked
+    against `fn`'s signature right away, so typos fail when the pipeline is built.
+    """
+    _check_signature(fn, 1, kwargs, partial=True)
+    return Apply(fn=fn, kwargs=kwargs, name=fn.__name__)
+
+
+def _check_signature(fn: Callable[..., Any], inputs: int, kwargs: Mapping[str, Any], partial: bool = False) -> None:
+    """Fails if `fn` cannot take `inputs` positional values plus `kwargs` (`partial`: more inputs may come)."""
+    try:
+        signature = inspect.signature(fn)
+    except TypeError, ValueError:  # builtins without a signature: nothing to check
+        return
+    placeholders: Sequence[None] = [None] * inputs
+    try:
+        (signature.bind_partial if partial else signature.bind)(*placeholders, **kwargs)
+    except TypeError as error:
+        raise TypeError(f"{fn.__name__}: {error}") from None

@@ -2,9 +2,10 @@
 
 from importlib.metadata import version
 
-from kiroshi import array, errors, exec, io
+from kiroshi import array, errors, exec, io, ops
 from kiroshi.api import run, trace
 from kiroshi.core import merge
+from kiroshi.core.apply import Apply, apply
 from kiroshi.core.flags import Flags
 from kiroshi.core.frame import Frame
 from kiroshi.core.inspect import flags_of, to_mermaid, walk
@@ -21,6 +22,7 @@ from kiroshi.types import Contour, Gray, Image, Kernel, Mask, Points
 __version__ = version("kiroshi-optics")
 
 __all__ = [
+    "Apply",
     "Composite",
     "Contour",
     "Dataset",
@@ -47,6 +49,7 @@ __all__ = [
     "TraceEvent",
     "Transition",
     "__version__",
+    "apply",
     "array",
     "context",
     "errors",
@@ -54,6 +57,7 @@ __all__ = [
     "flags_of",
     "io",
     "merge",
+    "ops",
     "replace_node",
     "run",
     "step",

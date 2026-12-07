@@ -63,7 +63,7 @@ src/kiroshi/
 │   ├── histogram.py     histograms, equalization, CLAHE, back projection
 │   ├── frequency.py     DFT/FFT, frequency-domain filters
 │   ├── transforms.py    distance transform, Hough lines and circles, watershed, template matching
-│   ├── features.py      corners, keypoints (ORB, SIFT, AKAZE), descriptor matching, homography
+│   ├── features.py      corners, keypoints (ORB, SIFT), descriptor matching, homography
 │   ├── draw.py          lines, shapes, text, contours and mask overlays
 │   └── inpaint.py       Telea, Navier-Stokes
 ├── types.py             typed array aliases: Image, Gray, Mask, Contour, Points, Kernel
