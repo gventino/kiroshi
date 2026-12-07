@@ -21,7 +21,7 @@ import pandas as pd
 
 import kiroshi as ko
 from kiroshi import ops
-from segment_lesions import CONTOUR_POINTS, asymmetry, irregularity, pipeline
+from segment_lesions import CONTOUR_POINTS, SHAPE_MEASURES, asymmetry, irregularity, pipeline
 
 # The six colors of the dermoscopy ABCD rule (RGB), and the share of the lesion a color needs to count.
 REFERENCE_COLORS = {
@@ -37,14 +37,14 @@ MIN_COLOR_SHARE = 0.05
 
 # ---------------------------------------------------------------------------- one step per feature
 @ko.register
-@ko.step
+@ko.step(reads=["mask"], writes=["meta.asymmetry"])
 def asymmetry_feature(frame: ko.Frame) -> ko.Frame:
     """A: mean 1 - IoU between the lesion and its mirror images across its principal axes."""
     return frame if frame.mask is None else frame.with_meta(asymmetry=asymmetry(frame.mask))
 
 
 @ko.register
-@ko.step
+@ko.step(reads=["extras.border"], writes=SHAPE_MEASURES)
 def border_feature(frame: ko.Frame) -> ko.Frame:
     """B: compactness, solidity, convexity and high-frequency energy of the resampled contour."""
     points = frame.extras.get("border")
@@ -52,7 +52,7 @@ def border_feature(frame: ko.Frame) -> ko.Frame:
 
 
 @ko.register
-@ko.step
+@ko.step(reads=["image", "mask"], writes=["meta.colors", "meta.palette"])
 def color_feature(frame: ko.Frame) -> ko.Frame:
     """C: how many of the six reference colors cover at least 5% of the lesion."""
     if frame.mask is None or not frame.mask.any():
@@ -66,7 +66,7 @@ def color_feature(frame: ko.Frame) -> ko.Frame:
 
 
 @ko.register
-@ko.step
+@ko.step(reads=["mask"], writes=["meta.diameter"])
 def diameter_feature(frame: ko.Frame) -> ko.Frame:
     """D: major axis of the lesion's equivalent ellipse, in pixels of the standardized image."""
     return (
@@ -116,9 +116,7 @@ def show_trace(analyzer: ko.Machine, sample: ko.Sample) -> None:
 
 
 def feature_table(analyzer: ko.Machine, samples: list[ko.Sample], executor: ko.exec.Executor) -> pd.DataFrame:
-    results = ko.run_batch(analyzer, samples, executor=executor)
-    rows = [{"id": result.id, **{key: result.frame.meta.get(key) for key in COLUMNS}} for result in results]
-    return pd.DataFrame(rows).set_index("id")
+    return ko.tables.of_results(ko.run_batch(analyzer, samples, executor=executor), meta=COLUMNS)
 
 
 def main() -> None:

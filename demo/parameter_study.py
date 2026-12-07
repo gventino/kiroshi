@@ -7,7 +7,7 @@ inside each sample the steps shared by several variants run once.
     uv run python demo/parameter_study.py --limit 30 --workers 8
 
 Outputs (in --output): every row (`results.csv`), the ranking, the comparison of every variant with the
-baseline (Holm-adjusted p-values), and the sensitivity and grid figures drawn with the seaborn backend.
+baseline (Holm-adjusted p-values), the sensitivity curves and the grid's heatmap drawn with seaborn.
 """
 
 import argparse
@@ -72,9 +72,11 @@ def figures(table: ko.ResultTable, output: Path) -> None:
     with ko.viz.using("seaborn"):  # the same figure calls, drawn by seaborn
         curves = sensitivity_curves(table)
         for parameter, data in curves.groupby("parameter"):
-            ko.viz.save(ko.viz.lines(data, "value", "dice"), output / f"sensitivity_{parameter}.png")
-        ko.viz.save(ko.viz.lines(grid_table(table), "sigma", "dice", hue="closing"), output / "grid.png")
-        per_image = table.data[table.data["variant"].isin(["baseline", "none + closing=9"])]
+            figure = ko.viz.lines(data, "value", "dice", title=f"sensitivity of {parameter}")
+            ko.viz.save(figure, output / f"sensitivity_{parameter}.png")
+        heatmap = ko.viz.heatmap(grid_table(table), "sigma", "closing", "dice", title="mean Dice over the grid")
+        ko.viz.save(heatmap, output / "grid.png")
+        per_image = table.data[table.data["variant"].isin(["baseline", "none of remove_hair, opening + closing=9"])]
         ko.viz.save(ko.viz.boxes(per_image, "variant", "dice"), output / "baseline_vs_none.png")
 
 
@@ -94,7 +96,8 @@ def main() -> None:
     samples = list(islice(ko.PairedFolder(args.images, args.masks, suffix="_segmentation.png"), args.limit))
 
     start = perf_counter()
-    table = ko.Experiment(segmentation, study).run(samples, executor=ko.exec.Process(workers=args.workers))
+    executor = ko.exec.Process(workers=args.workers)
+    table = ko.Experiment(segmentation, study).run(samples, executor=executor, progress=True)
     print(f"{len(study)} variants x {len(samples)} images in {perf_counter() - start:.1f} s\n")
 
     table.save(args.output)

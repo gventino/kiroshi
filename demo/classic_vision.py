@@ -4,6 +4,8 @@
 2. Image registration: ORB keypoints, descriptor matching, RANSAC homography and warping back.
 3. Three edge detectors in a parallel block whose outputs share names, merged with `namespaced`.
 4. Frequency filters, CLAHE, Hough lines and template matching, used as plain functions.
+5. Mistakes caught early: a miswired pipeline (`ko.check`), a failing step (`StepError` says where and
+   with what input) and an attempt to modify a frame's array in place (frames are read-only).
 
 The pipelines run with `ko.context(validate_frames=True)`, which re-checks every step's output frame
 (handy while developing new steps). `--images` adds the edge block on real images read with `ImageFolder`.
@@ -19,6 +21,7 @@ import numpy as np
 
 import kiroshi as ko
 from kiroshi import ops
+from kiroshi.errors import StepError, WiringError
 
 RNG = np.random.default_rng(7)
 COINS = [(60, 60, 34), (115, 70, 30), (90, 120, 32), (165, 150, 28), (200, 90, 26), (45, 160, 24)]  # x, y, r
@@ -158,6 +161,29 @@ def tour(output: Path) -> dict[str, np.ndarray]:
 
 
 # ---------------------------------------------------------------------------- the demo
+# ---------------------------------------------------------------------------- 5. mistakes caught early
+def mistakes() -> None:
+    gray = ko.apply(ops.color.to_gray).on("image", into="extras.gray")
+    miswired = ko.Pipeline.linear(
+        [ko.apply(ops.threshold.otsu).on("extras.gray", into="mask"), gray], name="miswired"
+    )  # thresholds the gray image before computing it
+    try:
+        ko.check(miswired, ["image"])
+    except WiringError as error:
+        print(f"\n{error}")
+    broken = ko.Pipeline.linear([gray, ko.apply(ops.geometry.resize, size=(0, 0)).on("extras.gray")], name="broken")
+    try:
+        ko.run(broken, ko.Frame(image=np.zeros((8, 8, 3), np.uint8)))
+    except StepError as error:
+        print(str(error).splitlines()[0][:100] + " ...")
+        print(str(error).splitlines()[-1])
+    frame = ko.Frame(image=np.zeros((8, 8), np.uint8))
+    try:
+        frame.image[0, 0] = 1
+    except ValueError as error:
+        print(f"in-place change refused: {error}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Classic computer vision with kiroshi.")
     parser.add_argument(
@@ -193,6 +219,7 @@ def main() -> None:
             real = ko.run(edge_detectors(), ko.Frame(image=small), executor=ko.exec.Thread())
             panels[f"{sample.id}: canny"] = real.extra("canny.edges")
     ko.viz.save(ko.viz.grid(panels, columns=4), args.output / "tour.png")
+    mistakes()
     print(f"\noutputs in {args.output}")
 
 

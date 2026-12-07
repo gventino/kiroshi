@@ -76,10 +76,20 @@ def tracker() -> ko.Machine:
 
 
 # ---------------------------------------------------------------------------- the demo
-def track(samples: list[ko.Sample], cache: ko.DiskCache, workers: int) -> tuple[list[ko.Sample], float]:
+def track(
+    samples: list[ko.Sample], cache: ko.DiskCache, workers: int, progress: bool = False
+) -> tuple[list[ko.Sample], float]:
     start = perf_counter()
-    results = ko.run_batch(tracker(), samples, executor=ko.exec.Process(workers=workers), cache=cache)
+    executor = ko.exec.Process(workers=workers)
+    results = ko.run_batch(tracker(), samples, executor=executor, cache=cache, progress=progress)
     return results, perf_counter() - start
+
+
+def slowest_steps(samples: list[ko.Sample], workers: int) -> None:
+    """Traces recorded in the worker processes, summarised per step."""
+    traces = ko.trace_batch(tracker(), samples, executor=ko.exec.Process(workers=workers))
+    times = ko.tables.step_times(traces)
+    print("slowest steps:\n" + times.head(3).round({"total": 3, "mean": 5, "share": 2}).to_string())
 
 
 def annotate(results: list[ko.Sample]) -> list[ko.Image]:
@@ -115,11 +125,14 @@ def main() -> None:
     samples = [ko.Sample(id=f"frame_{index:03d}", frame=ko.Frame(image=image)) for index, image in enumerate(frames)]
     print(f"read {len(frames)} frames of {frames[0].shape[1]}x{frames[0].shape[0]} from {video.name}")
 
-    cache = ko.DiskCache(args.output / "cache")
-    results, first = track(samples, cache, args.workers)
+    cache = ko.DiskCache(args.output / "cache", max_bytes=200 * 2**20)
+    cache.clear()  # start cold, so the first run computes everything
+    results, first = track(samples, cache, args.workers, progress=True)
     _, second = track(samples, cache, args.workers)
-    files = len(list((args.output / "cache").glob("*.pkl")))
-    print(f"first run {first:.2f} s, second run {second:.2f} s (every step read from {files} cached outputs)")
+    stats = cache.stats()
+    print(f"first run {first:.2f} s, second run {second:.2f} s (read from {stats['entries']} cached outputs,")
+    print(f"{stats['bytes'] / 2**20:.1f} MB on disk)")
+    slowest_steps(samples, args.workers)
 
     table = trajectory(results)
     table.to_csv(args.output / "trajectory.csv", index=False)

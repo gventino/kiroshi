@@ -8,6 +8,8 @@ Every optional step has a feature flag, so the script can also run the "remove o
 
 Outputs (in --output): the pipeline diagram and YAML spec, a step-by-step figure and GIF of the first
 image, the per-image results, the ablation table and figure, and optionally the predicted masks.
+`--original-size` scores the masks against the references at the images' original size instead of the
+standardized 1024 px (the prediction is resized back), which is how ISIC reports its metrics.
 """
 
 import argparse
@@ -66,7 +68,7 @@ class Standardize(ko.Params):
 
 
 @ko.register
-@ko.step(params=Standardize)
+@ko.step(params=Standardize, reads=["image"], writes=["image", "reference"])
 def standardize(frame: ko.Frame, p: Standardize) -> ko.Frame:
     """Longest side to `p.longest` pixels, for the image and its reference alike."""
     image = ops.geometry.standardize(frame.image, p.longest)
@@ -84,7 +86,7 @@ def valid_pixels(image: ko.Image) -> ko.Mask:
 
 
 @ko.register
-@ko.step
+@ko.step(reads=["contour"], writes=["mask", "contour"])
 def smooth_contour(frame: ko.Frame) -> ko.Frame:
     """Fourier descriptors: the contour resampled to 512 points keeps only the 8 lowest harmonics."""
     if frame.contour is None:
@@ -93,8 +95,11 @@ def smooth_contour(frame: ko.Frame) -> ko.Frame:
     return frame.replace(mask=ops.contour.to_mask(contour, frame.image.shape), contour=contour)
 
 
+SHAPE_MEASURES = ["meta.compactness", "meta.solidity", "meta.convexity", "meta.hf_energy"]
+
+
 @ko.register
-@ko.step
+@ko.step(reads=["contour", "mask"], writes=[*SHAPE_MEASURES, "meta.asymmetry"])
 def measure(frame: ko.Frame) -> ko.Frame:
     """Border irregularity (compactness, solidity, convexity, high-frequency energy) and asymmetry."""
     if frame.contour is None or frame.mask is None:
@@ -202,8 +207,7 @@ def save_masks(segmentation: ko.Machine, samples: list[ko.Sample], output: Path)
     for result in results:
         mask = result.frame.mask if result.frame.mask is not None else np.zeros(result.frame.image.shape[:2], bool)
         ko.io.write(output / "masks" / f"{result.id}.png", mask)
-    measures = pd.DataFrame([{"id": result.id, **result.frame.meta} for result in results])
-    measures.to_csv(output / "measures.csv", index=False)
+    ko.tables.of_results(results).to_csv(output / "measures.csv")
 
 
 def report(table: ko.ResultTable, output: Path) -> None:
@@ -226,6 +230,9 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=12, help="number of images")
     parser.add_argument("--output", type=Path, default=Path(__file__).parent / "output")
     parser.add_argument("--save-masks", action="store_true", help="also write the predicted masks")
+    parser.add_argument(
+        "--original-size", action="store_true", help="score the masks at the images' original size, not at 1024 px"
+    )
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
@@ -234,11 +241,15 @@ def main() -> None:
     (args.output / "pipeline.mmd").write_text(ko.to_mermaid(segmentation))
     ko.PipelineSpec.from_node(segmentation).save(args.output / "pipeline.yaml")
     print(f"{len(samples)} images | flags: {', '.join(ko.flags_of(segmentation))}")
+    ko.check(segmentation, samples[0].frame)  # every step's inputs are written before it (also done by ko.run)
+    print(ko.tables.of_dataset(samples).describe().loc[["min", "max"], ["height", "width"]].to_string())
 
     show_one(segmentation, samples[0], args.output)
     if args.save_masks:
         save_masks(segmentation, samples, args.output)
-    table = ko.Experiment(segmentation, remove_one(FLAGS)).run(samples, executor=ko.exec.Thread())
+    resolution = "input" if args.original_size else "output"
+    experiment = ko.Experiment(segmentation, remove_one(FLAGS), resolution=resolution)
+    table = experiment.run(samples, executor=ko.exec.Thread(), progress=True)
     report(table, args.output)
     print(f"\noutputs in {args.output}")
 

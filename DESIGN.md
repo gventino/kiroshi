@@ -33,10 +33,11 @@ import kiroshi as ko
 2. **Composition over inheritance.** Pipelines, machines and parallel branches are all `Node`s and nest freely. Extra behavior (caching, tracing, flags) is added through wrappers and observers, not subclasses.
 3. **Protocols over hierarchies.** Contracts are `typing.Protocol`s (`Node`, `Executor`, `Plotter`, `Metric`, `Dataset`). Any object that satisfies the contract works.
 4. **Pydantic everywhere.** Parameters, flags, pipeline specs, machines and the `Frame` itself are frozen pydantic models: validated, serializable and comparable, with one uniform API. The `Frame` uses `arbitrary_types_allowed` for its arrays, and its validators only check cheap things (dtype, number of dimensions, matching shapes). Steps build new frames with `Frame.replace(...)`, which goes through `model_copy(update=...)` and therefore skips revalidation in the hot path; `ko.run` validates each step's output only in debug mode.
-5. **Immutability.** Every step returns a new `Frame`; nothing is modified in place. That makes tracing and parallelism safe.
+5. **Immutability.** Every step returns a new `Frame`; nothing is modified in place. That makes tracing and parallelism safe. It is enforced: a frame's arrays are made read-only when the frame is built or returned by a step, so an in-place write raises instead of corrupting a trace or a cache entry.
 6. **Fixed conventions.** Images are RGB `uint8` or `float32` in [0, 1]; masks are `bool`; coordinates are `(x, y)`. Conversions to and from OpenCV (BGR, 0/255) happen only at the edges (`io` and `ops`).
 7. **Typed arrays.** Public functions take and return typed aliases instead of bare `ndarray`: `ko.Image` (RGB `uint8`/`float32`), `ko.Gray`, `ko.Mask` (`bool`), `ko.Contour` (`float` `(N, 2)` of `(x, y)`), `ko.Points`, `ko.Kernel`. They are `numpy.typing.NDArray` aliases, so they cost nothing at runtime and pyright checks them in strict mode.
 8. **Idiomatic Python.** `pathlib`, `functools`, context managers, useful `__repr__`s, no metaclass magic.
+9. **Fail early, say where.** Steps may declare the fields they `reads` and `writes`; `ko.check` follows them through pipelines, machines (every path to a state) and parallel blocks, and `run`, `run_batch` and `Experiment.run` call it before running. A step that raises is reported as a `StepError` with its path in the pipeline and a description of its input frame.
 
 ## 3. Package layout
 
@@ -50,7 +51,7 @@ src/kiroshi/
 │   ├── machine.py       Machine, Transition, Pipeline (linear sugar)
 │   ├── parallel.py      Parallel (fork/join) and merge policies
 │   ├── trace.py         Trace, TraceEvent, Observer
-│   └── spec.py          PipelineSpec: pipeline <-> JSON/YAML
+│   └── wiring.py        ko.check: declared reads/writes verified before running
 ├── ops/                 the cohesive wrapper over the libraries
 │   ├── color.py         conversions and channels (rgb, hsv, lab, gray)
 │   ├── filters.py       gaussian, median, bilateral
@@ -71,7 +72,10 @@ src/kiroshi/
 ├── io.py                read/write images and video with conversions; ImageFolder, PairedFolder
 ├── metrics.py           Dice, Jaccard, pixel confusion matrix, HD95
 ├── exec.py              Executor: Serial, Thread, Process; run and run_batch
-├── cache.py             prefix cache (memory and disk)
+├── cache.py             prefix cache (memory and disk, limited by bytes); function fingerprints from code and captured values
+├── tables.py            pandas bridge: results, traces, datasets and flags as DataFrames, and back to samples
+├── progress.py          progress line for batches and experiments
+├── spec.py              PipelineSpec, MachineSpec: pipelines and machines <-> JSON/YAML; register, register_guard, register_merge
 ├── experiments/
 │   ├── variants.py      grid, ablation, sensitivity -> lists of Variant
 │   ├── experiment.py    Experiment and ResultTable

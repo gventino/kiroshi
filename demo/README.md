@@ -4,7 +4,9 @@ Each demo is a single script. Together they use every major feature of kiroshi a
 
 | Feature | [segment_lesions](segment_lesions.py) | [lesion_features](lesion_features.py) | [adaptive_segmentation](adaptive_segmentation.py) | [parameter_study](parameter_study.py) | [classic_vision](classic_vision.py) | [video_tracking](video_tracking.py) |
 | --- | :-: | :-: | :-: | :-: | :-: | :-: |
-| `@ko.step`, `ko.Params`, `ko.register` | x | x | x | | | |
+| `@ko.step`, `ko.Params`, `ko.register` (steps and plain functions) | x | x | x | | | |
+| Declared `reads` / `writes`, wiring checked by `ko.check` | x | x | x | | x | |
+| `StepError` (where and with what input), read-only frames | | | | | x | |
 | `ko.apply` over `ko.ops` (optional inputs `?`) | x (x) | x | x (x) | | x | x |
 | Nested `ko.Pipeline.linear` | x | x | x | x | x | x |
 | `ko.Machine` with guarded transitions | | | x | | | |
@@ -12,14 +14,20 @@ Each demo is a single script. Together they use every major feature of kiroshi a
 | Feature flags (`ko.run(flags=)`, `Flags.from_env`) | x | x | x (env) | x | | |
 | `ko.configure` (parameters by path) | | | x | x | | |
 | `ko.trace`, `viz.trail`, `viz.animate` | x | x | x | | | |
+| `ko.trace_batch` (traces from worker processes) | | | | | | x |
 | `ko.to_mermaid` | x | x | x | | | |
 | Executors `Thread` / `Process` (`run_batch`, `Experiment`, `ko.run`) | Thread | Thread | Thread | Process | Thread | Process |
-| `DiskCache` (results reused between runs) | | | | | | x |
+| `DiskCache` (reused between runs; `max_bytes`, `stats`, `clear`) | | | | | | x |
+| Progress line (`progress=True`) | x | | | x | | x |
 | `ko.Experiment`: ablation / grid / sensitivity / product | ablation | | | all four | | |
+| `ko.Experiment(resolution="input")`: scores at the original size | x | | | | | |
 | `ResultTable`: summary, ranking, `against` (Holm) | x | | | x | | |
 | `ko.metrics` (Dice, Jaccard, HD95, ...) | x | | x | x | | |
 | `ko.PipelineSpec` (YAML, parallel blocks) | x | x | | | | |
+| `ko.MachineSpec`, `ko.register_guard` (machines in YAML) | | | x | | | |
+| `ko.tables`: `of_results` / `of_dataset` / `step_times` | of_results, of_dataset | of_results | | | | step_times |
 | `ko.viz` backends: matplotlib / seaborn | matplotlib | | | seaborn | matplotlib | matplotlib |
+| `ko.viz.heatmap`, plot titles | | | | x | | |
 | `ko.io`: images / video, `ImageFolder`, `PairedFolder`, `Samples` | x | x | x | x | images, ImageFolder | video, Samples |
 | `ko.context(validate_frames=True)` | | | | | x | |
 | `ops`: color, filters, morph, threshold, regions, contour, geometry | x | x | x | x | x | x |
@@ -46,7 +54,11 @@ uv run python demo/segment_lesions.py --images <ISIC images> --masks <ISIC groun
 
 It writes to `demo/output/`: the pipeline diagram (`pipeline.mmd`) and spec (`pipeline.yaml`), the
 step-by-step figure and GIF of the first image, the per-image results, and a "remove one step" ablation
-(`ablation.csv`, `ablation.png`). `--save-masks` also writes the predicted masks.
+(`ablation.csv`, `ablation.png`). `--save-masks` also writes the predicted masks and `measures.csv` (from `ko.tables.of_results`).
+The custom steps declare what they read and write, so `ko.check` verifies the wiring before anything runs.
+`--original-size` scores the masks at the images' original size (`ko.Experiment(resolution="input")`),
+as ISIC reports them, instead of at the standardized 1024 px; on 12 images the mean Dice moves from 0.789
+to 0.788.
 
 **Checked against the original project:** on the 100 ISIC 2018 validation images, the masks are
 pixel-identical to the PDI pipeline's (mean Dice 0.8243 in both), the shape measures (asymmetry,
@@ -80,6 +92,8 @@ analysis = ko.Pipeline.linear([pipeline(measures=False), features], name="lesion
 - A branch can be a whole sub-pipeline (`border`), and the block has a flag (`features`) like any step.
 - With `executor=ko.exec.Thread()` the branches run in threads; the trace shows them as children of the block.
 - The YAML spec describes the block as `parallel: abcd` with its `branches` and is checked to round-trip.
+- Each feature step declares the `meta` keys it writes (`@ko.step(reads=["mask"], writes=["meta.asymmetry"])`),
+  and the feature table is `ko.tables.of_results(results, meta=COLUMNS)`.
 
 ```mermaid
 stateDiagram-v2
@@ -117,7 +131,9 @@ measures the lesion's contrast and branches: CLAHE before Otsu for low contrast,
 fallback when Otsu finds almost nothing. Guards are plain functions (`low_contrast`, `found_nothing`), so
 they label the diagram's transitions, and the trace tells which path each image took. It also shows a
 machine rejected on construction, `ko.configure` (`--clahe-clip`) and flags from the environment
-(`KIROSHI_FLAG_REMOVE_HAIR=0`). On the 100 validation images the CLAHE path does not change the Dice of the
+(`KIROSHI_FLAG_REMOVE_HAIR=0`). The machine is written to `machine.yaml` as a `machine:` block, where the
+guards (`ko.register_guard`) and the demo's own functions (`ko.register`) appear by name, and the machine
+that runs is the one built back from that file (its masks are identical to the one built in code). On the 100 validation images the CLAHE path does not change the Dice of the
 24 low-contrast images (0.581 against 0.582), which is the kind of hypothesis the machine makes cheap to test.
 
 ## Parameter study
@@ -125,7 +141,9 @@ machine rejected on construction, `ko.configure` (`--clahe-clip`) and flags from
 [`parameter_study.py`](parameter_study.py) runs 28 variants of the segmentation in one `ko.Experiment`:
 one-at-a-time sensitivity of three parameters, a 3x3 grid, and the product of a flag ablation with two
 closing sizes. Samples run in worker processes (`ko.exec.Process`), the ranking and the Holm-corrected
-comparison with the baseline are saved, and the curves are drawn with the seaborn backend.
+comparison with the baseline are saved, a progress line follows the samples, and the sensitivity curves and
+the grid's heatmap (`ko.viz.heatmap`) are drawn with the seaborn backend. The ablation is over two of the
+pipeline's flags, so its all-off variant is labelled `none of remove_hair, opening`.
 
 ## Classic computer vision
 
@@ -133,11 +151,17 @@ comparison with the baseline are saved, and the curves are drawn with the seabor
 coins (distance transform and watershed), registering a warped image (ORB, matching, RANSAC homography),
 three edge detectors in a parallel block merged with `namespaced` (`extras.canny.edges`, ...), and frequency
 filters, CLAHE, Hough lines and template matching used as plain functions. With `--images` it also runs the
-edge block on real images read with `ImageFolder`.
+edge block on real images read with `ImageFolder`. It ends with three mistakes caught early: a miswired
+pipeline (`ko.check` raises `WiringError` naming the step and the missing field), a failing OpenCV call
+(`StepError` names the step and describes its input frame) and an in-place write to a frame's array, which
+is refused because frames are read-only.
 
 ## Video tracking
 
 [`video_tracking.py`](video_tracking.py) writes a synthetic video, reads it back frame by frame and tracks a
 moving disk with `ko.run_batch` in worker processes and a `DiskCache`: the second run reads every step's
 output from the cache. The position is estimated by two branches that both write `meta.position`, merged
-with `last_wins`. It writes the annotated video and the trajectory against the true path.
+with `last_wins`. The cache is limited to 200 MB (`max_bytes`) and reports its size (`stats()`); a progress
+line follows the first run, and `ko.trace_batch` with `ko.tables.step_times` lists the slowest steps from
+traces recorded in the worker processes. It writes the annotated video and the trajectory against the true
+path.

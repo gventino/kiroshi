@@ -8,7 +8,9 @@ branches:
 - if thresholding finds almost nothing: fall back to region growing from the image center.
 
 Guards are plain functions of the frame, so the diagram shows their names and the trace shows the path
-each image took. The result is compared with the fixed PDI pipeline on the same images.
+each image took. The machine is written to YAML (`machine.yaml`, guards and functions referred to by their
+registered names) and the machine that runs is the one built back from that file. The result is compared
+with the fixed PDI pipeline on the same images.
 
 Finding (100 validation images): 24 images take the CLAHE path, and it does not change their Dice (0.581
 against 0.582); region growing on those images is worse (0.39 to 0.52 depending on the tolerance), and the
@@ -38,7 +40,8 @@ GROW_TOLERANCE = 24
 
 
 # ---------------------------------------------------------------------------- measures and guards
-@ko.step
+@ko.register
+@ko.step(reads=["extras.channel"], writes=["meta.contrast"])
 def measure_contrast(frame: ko.Frame) -> ko.Frame:
     """Median saturation of the central box minus that of the border ring."""
     channel = frame.extra("channel")
@@ -59,10 +62,12 @@ def _inner(size: int) -> slice:
     return slice(margin, size - margin)
 
 
+@ko.register_guard
 def low_contrast(frame: ko.Frame) -> bool:
     return frame.meta["contrast"] < LOW_CONTRAST
 
 
+@ko.register_guard
 def found_nothing(frame: ko.Frame) -> bool:
     return frame.mask is None or bool(frame.mask.mean() < MIN_MASK_FRACTION)
 
@@ -70,6 +75,10 @@ def found_nothing(frame: ko.Frame) -> bool:
 def grow_from_center(channel: ko.Gray) -> ko.Mask:
     height, width = channel.shape
     return ops.threshold.region_grow(channel, (width // 2, height // 2), GROW_TOLERANCE)
+
+
+ko.register(grow_from_center)  # plain functions used as `op:` in specs
+ko.register(valid_pixels)
 
 
 # ---------------------------------------------------------------------------- the machine
@@ -173,8 +182,10 @@ def main() -> None:
 
     args.output.mkdir(parents=True, exist_ok=True)
     show_validation()
-    machine = ko.configure(adaptive(), "boost", clip=args.clahe_clip)  # change a parameter by its path
-    assert isinstance(machine, ko.Machine)
+    configured = ko.configure(adaptive(), "boost", clip=args.clahe_clip)  # change a parameter by its path
+    assert isinstance(configured, ko.Machine)
+    spec = ko.spec_of(configured).save(args.output / "machine.yaml")
+    machine = ko.MachineSpec.load(spec).build()  # what runs is the machine described by the YAML file
     (args.output / "machine.mmd").write_text(ko.to_mermaid(machine, deep=False))
     flags = ko.Flags.from_env()  # e.g. KIROSHI_FLAG_REMOVE_HAIR=0
     print(f"flags from the environment: {flags.enabled or 'none'}")
