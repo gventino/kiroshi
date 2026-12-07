@@ -44,7 +44,12 @@ class _Diagram:
     def body(self, node: Node, indent: str) -> list[str]:
         if isinstance(node, Machine):
             return self.machine(node, indent)
-        return [f'{indent}state "{name}" as {next(self._ids)}' for name in _children(node)]
+        return self.regions(_children(node), indent)
+
+    def regions(self, branches: dict[str, Node], indent: str) -> list[str]:
+        """Parallel branches as concurrent regions (separated by `--`), each drawn in full."""
+        drawn = [self.state(name, child, next(self._ids), indent) for name, child in branches.items()]
+        return [line for i, lines in enumerate(drawn) for line in [*([f"{indent}--"] if i else []), *lines]]
 
     def machine(self, machine: Machine, indent: str) -> list[str]:
         ids = {name: next(self._ids) for name in machine.nodes}

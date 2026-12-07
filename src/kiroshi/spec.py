@@ -83,12 +83,12 @@ class StepSpec(BaseModel):
 class PipelineSpec(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    steps: list[StepSpec | PipelineSpec | ParallelSpec]
     name: str | None = None
     """Defaults to the branch name inside a `parallel` block, and to `pipeline` elsewhere."""
     flag: str | None = None
     flags: dict[str, bool] = Field(default_factory=dict[str, bool])
     """Default flag states for running this pipeline (`ko.run(pipeline, frame, flags=spec.flags)`)."""
+    steps: list[StepSpec | PipelineSpec | ParallelSpec]
 
     def build(self) -> Machine:
         return linear([step.build() for step in self.steps], name=self.name or _DEFAULT_NAME, flag=self.flag)
@@ -136,9 +136,9 @@ class ParallelSpec(BaseModel):
 
     parallel: str
     """The block's name."""
-    branches: dict[str, StepSpec | PipelineSpec | ParallelSpec]
     merge: MergeName = "strict"
     flag: str | None = None
+    branches: dict[str, StepSpec | PipelineSpec | ParallelSpec]
 
     def build(self) -> Parallel:
         branches = {name: _named(branch, name).build() for name, branch in self.branches.items()}

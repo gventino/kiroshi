@@ -127,7 +127,8 @@ def jaccard_distance(a: ko.Mask, b: ko.Mask) -> float:
 
 
 # ---------------------------------------------------------------------------- the pipeline
-def pipeline() -> ko.Machine:
+def pipeline(measures: bool = True) -> ko.Machine:
+    """The PDI pipeline; `measures=False` stops at the smoothed contour (other demos add their own measures)."""
     remove_hair = ko.Pipeline.linear(
         [
             ko.apply(ops.color.to_gray).on("image", into="extras.gray"),
@@ -161,7 +162,7 @@ def pipeline() -> ko.Machine:
             ko.apply(ops.regions.central, min_fraction=MIN_REGION_FRACTION).on("mask").with_flag("select_region"),
             ko.apply(ops.contour.find).on("mask", into="contour"),
             smooth_contour.with_flag("smooth_contour"),
-            measure,
+            *([measure] if measures else []),
         ],
         name="refine",
     )

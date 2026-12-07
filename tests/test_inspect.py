@@ -21,3 +21,13 @@ def test_mermaid_draws_nested_blocks_only_when_deep() -> None:
     deep, shallow = ko.to_mermaid(pipeline), ko.to_mermaid(pipeline, deep=False)
     assert 'state "inner" as s0 {' in deep and 'state "a"' in deep
     assert "{" not in shallow
+
+
+def test_mermaid_draws_parallel_branches_as_concurrent_regions() -> None:
+    inner = ko.Pipeline.linear([increment, increment], name="inner")
+    parallel = ko.Parallel({"a": threshold_meta, "b": inner}, name="both")
+    lines = ko.to_mermaid(ko.Pipeline.linear([parallel], name="outer")).splitlines()
+    start = lines.index('    state "both" as s0 {')
+    block = lines[start : lines.index("    }", start) + 1]
+    assert block.count("        --") == 1  # two branches, one separator
+    assert any('state "b" as' in line and line.endswith("{") for line in block)  # the sub-pipeline is drawn inside

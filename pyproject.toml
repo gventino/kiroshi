@@ -58,4 +58,4 @@ testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["kiroshi", "steps", "shapes"]
+known-first-party = ["kiroshi", "steps", "shapes", "segment_lesions"]
