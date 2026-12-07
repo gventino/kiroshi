@@ -22,7 +22,17 @@ from kiroshi.core.wiring import check
 from kiroshi.data import Dataset, ImageFolder, PairedFolder, Sample, Samples
 from kiroshi.experiments import Experiment, ResultTable, Variant
 from kiroshi.progress import Progress
-from kiroshi.spec import ParallelSpec, PipelineSpec, StepSpec, register
+from kiroshi.spec import (
+    MachineSpec,
+    ParallelSpec,
+    PipelineSpec,
+    StepSpec,
+    TransitionSpec,
+    register,
+    register_guard,
+    register_merge,
+    spec_of,
+)
 from kiroshi.types import Contour, Gray, Image, Kernel, Mask, Points
 
 __version__ = version("kiroshi-optics")
@@ -42,6 +52,7 @@ __all__ = [
     "ImageFolder",
     "Kernel",
     "Machine",
+    "MachineSpec",
     "Mask",
     "MemoryCache",
     "Node",
@@ -62,6 +73,7 @@ __all__ = [
     "Trace",
     "TraceEvent",
     "Transition",
+    "TransitionSpec",
     "Variant",
     "__version__",
     "apply",
@@ -80,9 +92,12 @@ __all__ = [
     "metrics",
     "ops",
     "register",
+    "register_guard",
+    "register_merge",
     "replace_node",
     "run",
     "run_batch",
+    "spec_of",
     "step",
     "tables",
     "to_mermaid",

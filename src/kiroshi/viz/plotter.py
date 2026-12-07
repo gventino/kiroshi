@@ -32,6 +32,8 @@ class Plotter(Protocol):
 
     def boxes(self, ax: Axes, data: pd.DataFrame, x: str, y: str) -> None: ...
 
+    def heatmap(self, ax: Axes, data: pd.DataFrame, x: str, y: str, value: str, fmt: str = ".3f") -> None: ...
+
 
 class MatplotlibPlotter:
     """Plain matplotlib: no extra dependency."""
@@ -70,6 +72,16 @@ class MatplotlibPlotter:
         ax.boxplot([group[y].to_numpy() for _, group in groups], tick_labels=[label for label, _ in groups])
         _finish(ax, x, y, None)
 
+    def heatmap(self, ax: Axes, data: pd.DataFrame, x: str, y: str, value: str, fmt: str = ".3f") -> None:
+        table = pivot(data, x, y, value)
+        picture = ax.imshow(table.to_numpy(dtype=float), cmap="viridis", aspect="auto")
+        for (row, column), cell in np.ndenumerate(table.to_numpy(dtype=float)):
+            ax.text(column, row, format(cell, fmt), ha="center", va="center", color="white", fontsize="small")
+        ax.set_xticks(range(len(table.columns)), [str(label) for label in table.columns])
+        ax.set_yticks(range(len(table.index)), [str(label) for label in table.index])
+        ax.figure.colorbar(picture, ax=ax, label=value)
+        _finish(ax, x, y, None)
+
 
 class SeabornPlotter(MatplotlibPlotter):
     """seaborn for the data plots (`pip install kiroshi-optics[seaborn]`); images still use matplotlib."""
@@ -88,6 +100,16 @@ class SeabornPlotter(MatplotlibPlotter):
 
     def boxes(self, ax: Axes, data: pd.DataFrame, x: str, y: str) -> None:
         self.sns.boxplot(data=data, x=x, y=y, ax=ax)
+
+    def heatmap(self, ax: Axes, data: pd.DataFrame, x: str, y: str, value: str, fmt: str = ".3f") -> None:
+        self.sns.heatmap(
+            pivot(data, x, y, value), annot=True, fmt=fmt, cmap="viridis", cbar_kws={"label": value}, ax=ax
+        )
+
+
+def pivot(data: pd.DataFrame, x: str, y: str, value: str) -> pd.DataFrame:
+    """Long format to a `y` x `x` table of mean `value` (rows and columns sorted)."""
+    return data.pivot_table(index=y, columns=x, values=value, aggfunc="mean").sort_index().sort_index(axis=1)
 
 
 def _groups(data: pd.DataFrame, column: str | None) -> list[tuple[str, pd.DataFrame]]:

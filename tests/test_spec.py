@@ -83,11 +83,11 @@ def test_unsupported_nodes_and_unknown_ops() -> None:
 
     with pytest.raises(ValueError, match="not registered"):
         ko.PipelineSpec.from_node(ko.Pipeline.linear([unregistered]))
-    with pytest.raises(ValueError, match="custom merge"):
+    with pytest.raises(ValueError, match="unregistered merge"):
         ko.PipelineSpec.from_node(ko.Pipeline.linear([ko.Parallel({"a": area}, merge=keep_input)]))
     with pytest.raises(ValueError, match="unknown op"):
         ko.StepSpec(op="ops.filters.nope").build()
-    with pytest.raises(ValueError, match="linear"):
+    with pytest.raises(ValueError, match="MachineSpec"):
         branching = ko.Machine(
             name="b",
             nodes={"a": area, "b": area},
@@ -145,3 +145,63 @@ def test_merge_policies_are_kept() -> None:
         spec = ko.PipelineSpec.from_node(ko.Pipeline.linear([parallel], name="q"))
         rebuilt = spec.build().nodes["p"]
         assert isinstance(rebuilt, ko.Parallel) and rebuilt.merge is getattr(ko.merge, policy)
+
+
+@ko.register_guard
+def is_dark(frame: ko.Frame) -> bool:
+    gray = frame.extras["gray"]
+    return float(np.mean(gray)) < 128
+
+
+def halve(image: ko.Image) -> ko.Image:
+    return image // 2
+
+
+ko.register(halve)
+
+MACHINE = """
+machine: adaptive
+initial: measure
+finals: [dark, light]
+states:
+  measure: {op: ops.color.to_gray, into: extras.gray}
+  dark:
+    steps:
+      - {op: halve, inputs: [extras.gray]}
+      - {op: ops.threshold.otsu, inputs: [extras.gray], into: mask}
+  light: {op: ops.threshold.otsu, args: {above: false}, inputs: [extras.gray], into: mask}
+transitions:
+  - {from: measure, to: dark, when: is_dark}
+  - {from: measure, to: light}
+"""
+
+
+def test_machines_with_registered_guards_and_functions(tmp_path: Path) -> None:
+    machine = ko.MachineSpec.from_yaml(MACHINE).build()
+    assert machine.transitions[0].when is is_dark and machine.nodes["dark"].name == "dark"
+    dark = ko.Frame(image=np.full((8, 8, 3), 40, np.uint8))
+    assert ko.trace(machine, dark).tree().children[-1].name == "dark"
+    again = ko.MachineSpec.load(ko.spec_of(machine).save(tmp_path / "m.yaml"))
+    assert again == ko.MachineSpec.from_yaml(MACHINE)
+    assert "from: measure" in again.to_yaml() and "op: halve" in again.to_yaml()
+    inside = ko.PipelineSpec.from_node(ko.Pipeline.linear([machine], name="outer"))
+    assert isinstance(inside.steps[0], ko.MachineSpec)
+
+
+def test_unknown_or_unregistered_guards_and_merges() -> None:
+    with pytest.raises(ValueError, match="unknown guard 'nope'"):
+        ko.MachineSpec.from_yaml(MACHINE.replace("is_dark", "nope")).build()
+    with pytest.raises(ValueError, match="unknown merge"):
+        ko.ParallelSpec(parallel="p", merge="nope", branches={"a": ko.StepSpec(op="ops.color.to_gray")}).build()
+    ko.register_merge(keep_input)
+    block = ko.ParallelSpec.from_node(ko.Parallel({"a": area}, merge=keep_input))
+    assert block.merge == "keep_input" and block.build().merge is keep_input
+    unregistered = ko.Machine(
+        name="m",
+        nodes={"a": area, "b": area},
+        transitions=[ko.Transition("a", "b", when=lambda f: True), ko.Transition("a", "b")],
+        initial="a",
+        finals={"b"},
+    )
+    with pytest.raises(ValueError, match="not registered"):
+        ko.spec_of(unregistered)

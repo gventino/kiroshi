@@ -113,27 +113,46 @@ def _single(ax: Axes | None) -> tuple[Figure, Axes]:
     return fig, axes[0]
 
 
-def lines(data: pd.DataFrame, x: str, y: str, hue: str | None = None, ax: Axes | None = None) -> Figure:
+def lines(
+    data: pd.DataFrame, x: str, y: str, hue: str | None = None, ax: Axes | None = None, title: str = ""
+) -> Figure:
     fig, target = _single(ax)
     current().lines(target, data, x, y, hue)
-    return fig
+    return _titled(fig, target, title)
 
 
-def bars(data: pd.DataFrame, x: str, y: str, hue: str | None = None, ax: Axes | None = None) -> Figure:
+def bars(data: pd.DataFrame, x: str, y: str, hue: str | None = None, ax: Axes | None = None, title: str = "") -> Figure:
     fig, target = _single(ax)
     current().bars(target, data, x, y, hue)
-    return fig
+    return _titled(fig, target, title)
 
 
-def histogram(data: pd.DataFrame, x: str, hue: str | None = None, bins: int = 30, ax: Axes | None = None) -> Figure:
+def histogram(
+    data: pd.DataFrame, x: str, hue: str | None = None, bins: int = 30, ax: Axes | None = None, title: str = ""
+) -> Figure:
     fig, target = _single(ax)
     current().histogram(target, data, x, hue, bins)
-    return fig
+    return _titled(fig, target, title)
 
 
-def boxes(data: pd.DataFrame, x: str, y: str, ax: Axes | None = None) -> Figure:
+def boxes(data: pd.DataFrame, x: str, y: str, ax: Axes | None = None, title: str = "") -> Figure:
     fig, target = _single(ax)
     current().boxes(target, data, x, y)
+    return _titled(fig, target, title)
+
+
+def heatmap(
+    data: pd.DataFrame, x: str, y: str, value: str, fmt: str = ".3f", ax: Axes | None = None, title: str = ""
+) -> Figure:
+    """Mean `value` for each (`x`, `y`) pair of a long-format table, e.g. a two-parameter grid's scores."""
+    fig, target = _single(ax)
+    current().heatmap(target, data, x, y, value, fmt)
+    return _titled(fig, target, title)
+
+
+def _titled(fig: Figure, ax: Axes, title: str) -> Figure:
+    if title:
+        ax.set_title(title)
     return fig
 
 

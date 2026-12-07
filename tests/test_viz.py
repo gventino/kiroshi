@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
@@ -8,6 +9,7 @@ from PIL import Image as PILImage
 
 import kiroshi as ko
 from kiroshi import ops, viz
+from kiroshi.viz.plotter import pivot
 from shapes import disk, frame_with_disk, rgb_with_disk
 
 
@@ -109,3 +111,14 @@ def test_trail_shows_what_each_step_wrote() -> None:
 def test_constant_masks_are_not_normalized_to_black() -> None:
     fig = viz.show(np.ones((8, 8), bool))
     assert fig.axes[0].get_images()[0].get_clim() == (0, 1)
+
+
+def test_heatmap_of_a_two_parameter_grid() -> None:
+    data = pd.DataFrame({"a": [1, 1, 2, 2, 2], "b": [3, 4, 3, 4, 4], "dice": [0.1, 0.2, 0.3, 0.4, 0.6]})
+    table = pivot(data, "a", "b", "dice")
+    assert table.loc[4, 2] == pytest.approx(0.5) and list(table.columns) == [1, 2]
+    for backend in ("matplotlib", "seaborn"):
+        with ko.viz.using(backend):
+            figure = ko.viz.heatmap(data, "a", "b", "dice", title="grid")
+            assert figure.axes[0].get_title() == "grid"
+            plt.close(figure)
