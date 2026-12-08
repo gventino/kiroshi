@@ -179,7 +179,8 @@ just fmt               # format and autofix
 just docs-serve        # the documentation, with live reload
 ```
 
-There is no hosted CI: `just check` is the CI and runs before every commit.
+There is no hosted CI: `just check` is the CI and runs before every commit. Contributions are welcome; see
+[CONTRIBUTING.md](https://github.com/gventino/kiroshi/blob/master/CONTRIBUTING.md).
 
 | Step | Tool |
 | --- | --- |

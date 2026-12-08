@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://gventino.github.io/kiroshi/
+    about: The guide, the demos and the API reference.
+  - name: Security vulnerability
+    url: https://github.com/gventino/kiroshi/security/advisories/new
+    about: Please report vulnerabilities privately, not as issues.

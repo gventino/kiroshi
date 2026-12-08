@@ -33,8 +33,13 @@ Each demo is a single script. Together they use every major feature of kiroshi a
 | `ops`: color, filters, morph, threshold, regions, contour, geometry | x | x | x | x | x | x |
 | `ops`: edges, features, transforms, frequency, histogram, draw, inpaint | inpaint, draw | | histogram | | all but inpaint | draw |
 
-The lesion demos read ISIC 2018 images (by default from `~/Documents/PDI/dados`, or `--images` and
-`--masks`); `classic_vision` and `video_tracking` make their own synthetic data. Outputs go to
+The lesion demos read the ISIC 2018 Task 1 validation images and ground truth: download
+`ISIC2018_Task1-2_Validation_Input.zip` and `ISIC2018_Task1_Validation_GroundTruth.zip` from the
+[ISIC challenge site](https://challenge.isic-archive.com/data/#2018), extract them into `data/` at the
+repository root (or a folder named by the `ISIC_DATA` environment variable), or pass `--images` and
+`--masks`. The images are not part of this repository; they are used under the terms given on the ISIC
+challenge site. `classic_vision` and `video_tracking` make
+their own synthetic data. Outputs go to
 `demo/output/` (ignored by git).
 
 ## Skin lesion segmentation

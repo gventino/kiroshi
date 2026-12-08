@@ -13,6 +13,7 @@ standardized 1024 px (the prediction is resized back), which is how ISIC reports
 """
 
 import argparse
+import os
 from collections.abc import Sequence
 from itertools import islice
 from pathlib import Path
@@ -224,7 +225,7 @@ def report(table: ko.ResultTable, output: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Skin lesion segmentation (PDI project) rebuilt with kiroshi.")
-    data = Path.home() / "Documents/PDI/dados"
+    data = Path(os.environ.get("ISIC_DATA", Path(__file__).parents[1] / "data"))  # ISIC 2018 folders (demo/README.md)
     parser.add_argument("--images", type=Path, default=data / "ISIC2018_Task1-2_Validation_Input")
     parser.add_argument("--masks", type=Path, default=data / "ISIC2018_Task1_Validation_GroundTruth")
     parser.add_argument("--limit", type=int, default=12, help="number of images")

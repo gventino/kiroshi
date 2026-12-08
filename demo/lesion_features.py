@@ -12,6 +12,7 @@ image, and the features of every image (`features.csv`).
 """
 
 import argparse
+import os
 from itertools import islice
 from pathlib import Path
 from time import perf_counter
@@ -121,7 +122,7 @@ def feature_table(analyzer: ko.Machine, samples: list[ko.Sample], executor: ko.e
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="ABCD lesion features in a parallel block, with kiroshi.")
-    data = Path.home() / "Documents/PDI/dados"
+    data = Path(os.environ.get("ISIC_DATA", Path(__file__).parents[1] / "data"))  # ISIC 2018 folders (demo/README.md)
     parser.add_argument("--images", type=Path, default=data / "ISIC2018_Task1-2_Validation_Input")
     parser.add_argument("--masks", type=Path, default=data / "ISIC2018_Task1_Validation_GroundTruth")
     parser.add_argument("--limit", type=int, default=12, help="number of images")

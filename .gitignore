@@ -10,3 +10,4 @@ build/
 demo/output/
 .venv-*/
 site/
+data

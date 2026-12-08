@@ -14,6 +14,7 @@ The pipelines run with `ko.context(validate_frames=True)`, which re-checks every
 """
 
 import argparse
+import os
 from itertools import islice
 from pathlib import Path
 
@@ -186,9 +187,8 @@ def mistakes() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Classic computer vision with kiroshi.")
-    parser.add_argument(
-        "--images", type=Path, default=Path.home() / "Documents/PDI/dados/ISIC2018_Task1-2_Validation_Input"
-    )
+    data = Path(os.environ.get("ISIC_DATA", Path(__file__).parents[1] / "data"))  # optional real images
+    parser.add_argument("--images", type=Path, default=data / "ISIC2018_Task1-2_Validation_Input")
     parser.add_argument("--output", type=Path, default=Path(__file__).parent / "output" / "vision")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)

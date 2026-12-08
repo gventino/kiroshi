@@ -53,7 +53,7 @@ def main() -> None:
         ],
         name="edges",
     )
-    ko.viz.save(ko.viz.trail(ko.trace(segment, lesion()), columns=5), ASSETS / "trail.png", dpi=110)
+    ko.viz.save(ko.viz.trail(ko.trace(segment, lesion()), columns=5), ASSETS / "trail.png", dpi=80)
     (ASSETS / "segment.mmd").write_text(ko.to_mermaid(segment) + "\n")
     (ASSETS / "edges.mmd").write_text(ko.to_mermaid(edges) + "\n")
     print(f"figures in {ASSETS}")
