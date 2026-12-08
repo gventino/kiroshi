@@ -1,6 +1,6 @@
 [project]
 name = "kiroshi-optics"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Opinionated, typed image processing on top of OpenCV, NumPy and matplotlib: pipelines as state machines, feature flags and experiments."
 readme = "README.md"
 requires-python = ">=3.13"
