@@ -50,7 +50,7 @@ result = ko.run(segment, frame, flags={"smooth": False})  # switch a step off wi
     Steps compose into linear pipelines, guarded state machines and parallel blocks, all nestable.
     `ko.trace` records every step's input and output, and `ko.viz.trail` draws them in one figure.
 
-    [:octicons-arrow-right-24: Composition](guide/composition.md)
+    [Composition →](guide/composition.md)
 
 -   **Experiments without glue code**
 
@@ -59,7 +59,7 @@ result = ko.run(segment, frame, flags={"smooth": False})  # switch a step off wi
     Feature flags switch steps on and off by name. Ablations, grids and sensitivity studies run over a
     dataset in parallel, with bootstrap intervals, Wilcoxon tests and Holm correction.
 
-    [:octicons-arrow-right-24: Experiments](guide/experiments.md)
+    [Experiments →](guide/experiments.md)
 
 -   **Mistakes caught early**
 
@@ -68,7 +68,7 @@ result = ko.run(segment, frame, flags={"smooth": False})  # switch a step off wi
     Parameters are validated by pydantic, frames are read-only, `ko.check` verifies the wiring before
     anything runs, and a failing step says where it was and what it received.
 
-    [:octicons-arrow-right-24: Frames and steps](guide/frames-and-steps.md)
+    [Frames and steps →](guide/frames-and-steps.md)
 
 -   **From notebook to batch**
 
@@ -77,7 +77,7 @@ result = ko.run(segment, frame, flags={"smooth": False})  # switch a step off wi
     The same pipeline runs on one image, on a folder with worker processes and a disk cache, or from a
     YAML file.
 
-    [:octicons-arrow-right-24: Batches and caching](guide/batches-and-caching.md)
+    [Batches and caching →](guide/batches-and-caching.md)
 
 </div>
 
