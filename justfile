@@ -117,7 +117,12 @@ release version:
     git commit -qam "release: {{version}}"
     git tag -a v{{version}} -m "kiroshi {{version}}"
     git push origin HEAD v{{version}}
+    gh release create v{{version}} --title "kiroshi {{version}}" --notes "$(just notes {{version}})"
     echo "published {{version}}: https://pypi.org/project/kiroshi-optics/{{version}}/"
+
+# A version's section of CHANGELOG.md, without its heading (the GitHub release notes).
+notes version:
+    @awk '/^## \[{{version}}\]/ { on = 1; next } /^## \[|^\[/ { on = 0 } on' CHANGELOG.md | sed -e '/./,$!d'
 
 # Install a version from TestPyPI (dependencies from PyPI) into a throwaway project and run a demo with it.
 from-testpypi version:

@@ -7,6 +7,8 @@ the public API; every such change is listed under **Changed** or **Removed**.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-08
+
 The first public release.
 
 ### Added
@@ -32,4 +34,5 @@ The first public release.
 - Six demos, including the PDI skin lesion pipeline reproduced pixel for pixel.
 - Documentation site (Zensical): getting started, a guide to each part, the demos and the API reference.
 
-[Unreleased]: https://github.com/gventino/kiroshi/commits/master
+[Unreleased]: https://github.com/gventino/kiroshi/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/gventino/kiroshi/releases/tag/v0.1.0

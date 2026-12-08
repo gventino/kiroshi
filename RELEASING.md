@@ -26,9 +26,9 @@ Releases are published from a maintainer's machine with `just release`; there is
    - sets the version (`uv version`) and runs `just check`, which includes the lowest dependency versions
      and the built wheel in a clean environment;
    - builds, uploads to TestPyPI, installs from there into a throwaway project and runs a demo;
-   - asks before uploading to PyPI, then commits the version, tags `vX.Y.Z` and pushes both.
-3. Create the GitHub release from the tag with the changelog section as notes:
-   `gh release create vX.Y.Z --notes-file <(sed -n '/^## \[X.Y.Z\]/,/^## \[/p' CHANGELOG.md | sed '1d;$d')`.
+   - asks before uploading to PyPI, then commits the version, tags `vX.Y.Z` and pushes both;
+   - creates the GitHub release from the tag, with the changelog section as notes (`just notes X.Y.Z`).
+3. Run `just docs-deploy`, so the site shows the released version's docs.
 
 Versions follow [Semantic Versioning](https://semver.org); before 1.0, a minor version may change the public
 API and the changelog says how. A broken release is yanked on PyPI (never deleted) and fixed with a new patch
