@@ -8,11 +8,14 @@ Releases are published from a maintainer's machine with `just release`; there is
    authentication.
 2. Create an API token on each. The first upload needs an account-wide token; after it, replace it with a
    token scoped to `kiroshi-optics`.
-3. Keep the tokens in a password manager and export them only for the release, for example:
+3. Store them in the system keyring, typed without echo:
 
    ```bash
-   export TESTPYPI_TOKEN=$(pass show pypi/test-token) PYPI_TOKEN=$(pass show pypi/token)
+   scripts/store-pypi-tokens.sh
    ```
+
+   `just release` looks them up there (`secret-tool`, service `kiroshi-optics`). Without a libsecret keyring,
+   export `TESTPYPI_TOKEN` and `PYPI_TOKEN` for the release instead; the environment takes precedence.
 
 ## Each release
 
