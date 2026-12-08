@@ -3,7 +3,7 @@
 [project]
 site_name = "kiroshi"
 site_description = "Opinionated, typed image processing on top of OpenCV, NumPy, matplotlib and pandas."
-site_url = "https://gventino.github.io/kiroshi/"
+site_url = "https://kiroshi.gventino.com/"
 repo_url = "https://github.com/gventino/kiroshi"
 repo_name = "gventino/kiroshi"
 edit_uri = "edit/master/docs/"

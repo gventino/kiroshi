@@ -8,7 +8,7 @@
   <img alt="complexity A" src="https://img.shields.io/badge/complexity-A-2EA44F">
   <img alt="local CI" src="https://img.shields.io/badge/CI-just%20check-8250DF">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue">
-  <a href="https://gventino.github.io/kiroshi/"><img alt="docs" src="https://img.shields.io/badge/docs-gventino.github.io%2Fkiroshi-526CFE"></a>
+  <a href="https://kiroshi.gventino.com/"><img alt="docs" src="https://img.shields.io/badge/docs-kiroshi.gventino.com-526CFE"></a>
 </p>
 
 <p align="center">
@@ -152,7 +152,7 @@ same = ko.PipelineSpec.load("segment.yaml").build()
 ## Demos and docs
 
 The [demos](https://github.com/gventino/kiroshi/blob/master/demo/README.md) are complete, commented scripts. Together they use every major feature, and
-they double as tutorials ([the documentation](https://gventino.github.io/kiroshi/demos/) gives a reading order):
+they double as tutorials ([the documentation](https://kiroshi.gventino.com/demos/) gives a reading order):
 
 | Demo | Shows |
 | --- | --- |
@@ -163,7 +163,7 @@ they double as tutorials ([the documentation](https://gventino.github.io/kiroshi
 | [`parameter_study.py`](https://github.com/gventino/kiroshi/blob/master/demo/parameter_study.py) | 28 variants in worker processes, statistics and a heatmap |
 | [`video_tracking.py`](https://github.com/gventino/kiroshi/blob/master/demo/video_tracking.py) | Video in and out, a disk cache and step timings from worker processes |
 
-The documentation is at [gventino.github.io/kiroshi](https://gventino.github.io/kiroshi/): a getting-started page, a guide to
+The documentation is at [kiroshi.gventino.com](https://kiroshi.gventino.com/): a getting-started page, a guide to
 each part, the demos and the API reference. The design and the reasons behind it are in
 [DESIGN.md](https://github.com/gventino/kiroshi/blob/master/DESIGN.md). GPU support is planned but not implemented (section 10 there).
 

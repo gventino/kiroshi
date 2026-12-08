@@ -31,7 +31,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/gventino/kiroshi"
-Documentation = "https://gventino.github.io/kiroshi/"
+Documentation = "https://kiroshi.gventino.com/"
 Changelog = "https://github.com/gventino/kiroshi/blob/master/CHANGELOG.md"
 Issues = "https://github.com/gventino/kiroshi/issues"
 
