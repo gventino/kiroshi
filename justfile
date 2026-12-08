@@ -70,8 +70,7 @@ fmt:
     uv run ruff format
     uv run ruff check --fix
 
-# Publish a version: `just release 0.1.0`. Needs a clean tree, a `## [0.1.0]` section in CHANGELOG.md and the
-# TESTPYPI_TOKEN and PYPI_TOKEN environment variables (see RELEASING.md). TestPyPI first, then PyPI on a yes.
+# Publish a version to TestPyPI, then to PyPI on a yes: `just release 0.1.0` (needs the steps in RELEASING.md).
 release version:
     #!/usr/bin/env bash
     set -euo pipefail
