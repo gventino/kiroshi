@@ -542,11 +542,11 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 ## 11. Tooling
 
 - Python 3.13 or newer (developed on 3.15), managed with `uv` (`pyproject.toml`, `uv.lock`).
-- CI runs locally, not on a hosted service: `just check` runs lint, types, complexity, the tests on 3.13, 3.14 and 3.15, the synthetic demos as smoke tests and the docs build.
+- CI runs locally, not on a hosted service: `just check` runs lint, types, complexity, the tests on 3.13, 3.14 and 3.15, the tests with the oldest allowed dependency versions, the synthetic demos as smoke tests, the built wheel in a clean environment and the docs build.
 - API reference generated with `pdoc` (`just docs`); the demos are the tutorials.
 - `ruff` (format and lint), `pyright` in strict mode, `pytest` with `hypothesis` for the core invariants, `xenon` (radon) with a complexity limit of A.
-- Distribution: the name `kiroshi` is already taken on PyPI; the publishable package would be `kiroshi-optics`, imported as `kiroshi`.
-- Dependencies: `numpy`, `opencv-python-headless`, `scikit-image`, `pydantic`, `pandas`, `matplotlib`; `seaborn`, `scipy`, `pyyaml` and `imageio` as extras (`kiroshi[seaborn]`, `kiroshi[stats]`, `kiroshi[yaml]`, `kiroshi[anim]`).
+- Distribution: the name `kiroshi` is already taken on PyPI; the package is `kiroshi-optics`, imported as `kiroshi`, MIT-licensed, released from a maintainer's machine with `just release` (TestPyPI first; see `RELEASING.md`).
+- Dependencies: `numpy`, `opencv-python-headless`, `pydantic`, `pandas`, `matplotlib`; `seaborn`, `scipy`, `scikit-image`, `pyyaml` and `imageio` as extras (`kiroshi-optics[seaborn]`, `[stats]`, `[skimage]`, `[yaml]`, `[anim]`). Lower bounds are the oldest versions the tests pass with (`just lowest`), not the newest ones.
 
 ## 12. Roadmap
 
@@ -556,7 +556,7 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 | 1 | Core: `Frame`, `Params`, `@step`, `Machine`, `Pipeline`, `Parallel` (merge policies), `Flags`, `Trace`, `run`, `context`, `flags_of`, `to_mermaid`; serial and thread executors (done) |
 | 2 | `types`, `array`, `io`, datasets, `ops` (by task, section 8.1) with `ko.apply`, `metrics`, `viz` (matplotlib and seaborn, trails, GIFs), process executor, `run_batch`, memory and disk caches (done) |
 | 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics, `ko.configure`; YAML/JSON `PipelineSpec` (done) |
-| 4 | MP4 animations, API documentation (done); release |
+| 4 | MP4 animations, API documentation (done); packaging for PyPI: license, metadata, lowest-version and wheel checks, release recipe (done); first public release |
 | later | GPU backends (section 10), once there is hardware to test them |
 | done | Port of the PDI project's final pipeline as an acceptance test (`demo/`): masks and shape measures identical on the 100 validation images |
 

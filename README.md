@@ -7,10 +7,11 @@
   <img alt="ruff" src="https://img.shields.io/badge/lint-ruff-D7FF64?logo=ruff&logoColor=black">
   <img alt="complexity A" src="https://img.shields.io/badge/complexity-A-2EA44F">
   <img alt="local CI" src="https://img.shields.io/badge/CI-just%20check-8250DF">
+  <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue">
 </p>
 
 <p align="center">
-  <img alt="kiroshi" src="docs/assets/logo.png" width="420">
+  <img alt="kiroshi" src="https://raw.githubusercontent.com/gventino/kiroshi/master/docs/assets/logo.png" width="420">
 </p>
 
 <p align="center">
@@ -35,14 +36,17 @@ parameters.
 - [A tour](#a-tour)
 - [Demos and docs](#demos-and-docs)
 - [Development](#development)
+- [License](#license)
 
 ## Quick start
 
 ```bash
-uv add "kiroshi-optics[seaborn,stats,yaml,anim] @ git+https://github.com/gventino/kiroshi"
+pip install "kiroshi-optics[seaborn,stats,yaml,anim]"
+# or
+uv add "kiroshi-optics[seaborn,stats,yaml,anim]"
 ```
 
-The extras are optional: `seaborn` (plot backend), `stats` (Wilcoxon and bootstrap), `skimage`, `yaml`
+The package is `kiroshi-optics`; the module is `kiroshi`. The extras are optional: `seaborn` (plot backend), `stats` (Wilcoxon and bootstrap), `skimage`, `yaml`
 (pipeline specs) and `anim` (GIF/MP4 animations).
 
 ```python
@@ -146,20 +150,20 @@ same = ko.PipelineSpec.load("segment.yaml").build()
 
 ## Demos and docs
 
-The [demos](demo/README.md) are complete, commented scripts. Together they use every major feature, and
-they double as tutorials ([docs/index.md](docs/index.md) gives a reading order):
+The [demos](https://github.com/gventino/kiroshi/blob/master/demo/README.md) are complete, commented scripts. Together they use every major feature, and
+they double as tutorials ([docs/index.md](https://github.com/gventino/kiroshi/blob/master/docs/index.md) gives a reading order):
 
 | Demo | Shows |
 | --- | --- |
-| [`classic_vision.py`](demo/classic_vision.py) | An `ops` tour on synthetic images, a `namespaced` parallel block, and mistakes caught by `ko.check`, `StepError` and read-only frames |
-| [`segment_lesions.py`](demo/segment_lesions.py) | The PDI skin lesion pipeline, pixel-identical to the original, with flags, traces, a YAML spec and an ablation |
-| [`lesion_features.py`](demo/lesion_features.py) | ABCD features in a `strict` parallel block |
-| [`adaptive_segmentation.py`](demo/adaptive_segmentation.py) | A guarded `ko.Machine` built from YAML with registered guards |
-| [`parameter_study.py`](demo/parameter_study.py) | 28 variants in worker processes, statistics and a heatmap |
-| [`video_tracking.py`](demo/video_tracking.py) | Video in and out, a disk cache and step timings from worker processes |
+| [`classic_vision.py`](https://github.com/gventino/kiroshi/blob/master/demo/classic_vision.py) | An `ops` tour on synthetic images, a `namespaced` parallel block, and mistakes caught by `ko.check`, `StepError` and read-only frames |
+| [`segment_lesions.py`](https://github.com/gventino/kiroshi/blob/master/demo/segment_lesions.py) | The PDI skin lesion pipeline, pixel-identical to the original, with flags, traces, a YAML spec and an ablation |
+| [`lesion_features.py`](https://github.com/gventino/kiroshi/blob/master/demo/lesion_features.py) | ABCD features in a `strict` parallel block |
+| [`adaptive_segmentation.py`](https://github.com/gventino/kiroshi/blob/master/demo/adaptive_segmentation.py) | A guarded `ko.Machine` built from YAML with registered guards |
+| [`parameter_study.py`](https://github.com/gventino/kiroshi/blob/master/demo/parameter_study.py) | 28 variants in worker processes, statistics and a heatmap |
+| [`video_tracking.py`](https://github.com/gventino/kiroshi/blob/master/demo/video_tracking.py) | Video in and out, a disk cache and step timings from worker processes |
 
 `just docs` builds the API reference in `site/`. The design and the reasons behind it are in
-[DESIGN.md](DESIGN.md). GPU support is planned but not implemented (section 10 there).
+[DESIGN.md](https://github.com/gventino/kiroshi/blob/master/DESIGN.md). GPU support is planned but not implemented (section 10 there).
 
 ## Development
 
@@ -181,5 +185,16 @@ There is no hosted CI: `just check` is the CI and runs before every commit.
 | Types | pyright, strict mode |
 | Complexity | xenon, every block rated A |
 | Tests | pytest and hypothesis on Python 3.15, then on 3.13 and 3.14 (each in its own `.venv-3.x`) |
+| Lowest versions | The tests on Python 3.13 with the oldest dependency versions allowed |
 | Smoke runs | The two demos that make their own data |
+| Package | `twine check` on the wheel and sdist, then the wheel installed in a clean environment and a demo run |
 | Docs | pdoc build |
+
+Releases go through `just release X.Y.Z` (TestPyPI, then PyPI); see
+[RELEASING.md](https://github.com/gventino/kiroshi/blob/master/RELEASING.md).
+
+Releases are listed in the [changelog](https://github.com/gventino/kiroshi/blob/master/CHANGELOG.md).
+
+## License
+
+[MIT](https://github.com/gventino/kiroshi/blob/master/LICENSE).

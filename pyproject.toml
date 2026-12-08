@@ -1,24 +1,46 @@
 [project]
 name = "kiroshi-optics"
-version = "0.0.1"
+version = "0.1.0.dev0"
 description = "Opinionated, typed image processing on top of OpenCV, NumPy and matplotlib: pipelines as state machines, feature flags and experiments."
 readme = "README.md"
 requires-python = ">=3.13"
-authors = [{ name = "Gustavo Ventino" }]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Gustavo Ventino", email = "g.ventinos@gmail.com" }]
+keywords = ["image-processing", "computer-vision", "opencv", "pipeline", "state-machine", "feature-flags", "experiments"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+    "Typing :: Typed",
+]
 dependencies = [
-    "numpy>=2.5",
-    "opencv-python-headless>=5.1",
-    "matplotlib>=3.11",
-    "pydantic>=2.14",
-    "pandas>=3.1",
+    "numpy>=2.1",
+    "opencv-python-headless>=4.10.0.84",
+    "matplotlib>=3.9",
+    "pydantic>=2.10",
+    "pandas>=2.2.3",
 ]
 
+[project.urls]
+Homepage = "https://github.com/gventino/kiroshi"
+Documentation = "https://github.com/gventino/kiroshi/blob/master/docs/index.md"
+Changelog = "https://github.com/gventino/kiroshi/blob/master/CHANGELOG.md"
+Issues = "https://github.com/gventino/kiroshi/issues"
+
 [project.optional-dependencies]
-seaborn = ["seaborn>=0.13"]
-stats = ["scipy>=1.18"]
-skimage = ["scikit-image>=0.27.0rc1"]
-yaml = ["pyyaml>=6"]
-anim = ["imageio>=2.37"]
+seaborn = ["seaborn>=0.13.2"]
+stats = ["scipy>=1.14.1"]
+skimage = ["scikit-image>=0.25"]
+yaml = ["pyyaml>=6.0.2"]
+anim = ["imageio>=2.34"]
 
 [dependency-groups]
 dev = [
@@ -63,3 +85,9 @@ known-first-party = ["kiroshi", "steps", "shapes", "segment_lesions"]
 
 [tool.ruff.lint.pylint]
 max-args = 7  # keyword-only options of the batch entry points (node, samples, flags, executor, cache, progress)
+
+[[tool.uv.index]]  # only for `uv publish --index testpypi` in `just release`
+name = "testpypi"
+url = "https://test.pypi.org/simple/"
+publish-url = "https://test.pypi.org/legacy/"
+explicit = true
