@@ -1,0 +1,3900 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Opinionated, typed image processing on top of OpenCV, NumPy, matplotlib and pandas.">
+      
+      
+      
+        <link rel="canonical" href="https://kiroshi.gventino.com/design/">
+      
+      
+      
+      
+        <link rel="prev" href="../demos/">
+      
+      
+        <link rel="next" href="../changelog/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/icon.png">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>Design - kiroshi</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="deep-purple">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="kiroshi" class="md-header__button md-logo" aria-label="kiroshi" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="kiroshi">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            kiroshi
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Design
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="deep-purple"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="deep-purple"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/gventino/kiroshi" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    gventino/kiroshi
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="./.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../getting-started/" class="md-tabs__link">
+        
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guide/frames-and-steps/" class="md-tabs__link">
+          
+  
+  Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../demos/" class="md-tabs__link">
+        
+  
+  Demos
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="././" class="md-tabs__link">
+        
+  
+  Design
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../changelog/" class="md-tabs__link">
+        
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+    
+    
+    
+      
+  
+  
+  
+  
+    
+      
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/kiroshi/" class="md-tabs__link">
+          
+  
+  API reference
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="kiroshi" class="md-nav__button md-logo" aria-label="kiroshi" data-md-component="logo">
+      
+  <img src="../assets/icon.png" alt="kiroshi">
+
+    </a>
+    kiroshi
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gventino/kiroshi" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    gventino/kiroshi
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/frames-and-steps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Frames and steps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Composition
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/flags-and-tracing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flags and tracing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/batches-and-caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Batches and caching
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/experiments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Experiments
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/specs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Specs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/viz-and-tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Plots and tables
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Demos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-goals-and-non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Goals and non-goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Principles
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-package-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Package layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Entities
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Entities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4.1. Frame
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-the-api-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. The API in use
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. The API in use">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.1. Steps
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-pipelines-sub-pipelines-and-parallel-branches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.2. Pipelines, sub-pipelines and parallel branches
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53-running-flags-and-tracing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.3. Running, flags and tracing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54-batches-and-parallelism" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.4. Batches and parallelism
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#55-experiments" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.5. Experiments
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#56-configuration-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.6. Configuration files
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-state-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. State machine
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-feature-flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Feature flags
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-library-wrapping" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Library wrapping
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Library wrapping">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8.1. Coverage
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-execution-and-reproducibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Execution and reproducibility
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-gpu-planned-not-implemented" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. GPU (planned, not implemented)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-tooling" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        11. Tooling
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        12. Roadmap
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        13. Decisions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_1" id="__nav_7_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>kiroshi
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_1_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>kiroshi
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  kiroshi
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>api
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/array/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>array
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>cache
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_1_5" id="__nav_7_1_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>core
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_1_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_1_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>core
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  core
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/apply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>apply
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/configure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>configure
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>flags
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/frame/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>frame
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/inspect/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>inspect
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/machine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>machine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/merge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>merge
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/node/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>node
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/parallel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>parallel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/params/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>params
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>runtime
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>step
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/trace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>trace
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/core/wiring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>wiring
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>errors
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/exec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>exec
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_1_9" id="__nav_7_1_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>experiments
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_1_9_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_1_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>experiments
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/experiments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  experiments
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/experiments/experiment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>experiment
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/experiments/stats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>stats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/experiments/variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>variants
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>io
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>metrics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_1_12" id="__nav_7_1_12_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>ops
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_1_12_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_1_12">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>ops
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ops
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/color/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>color
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/contour/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>contour
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/draw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>draw
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/edges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>edges
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>features
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/filters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>filters
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>frequency
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/geometry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>geometry
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/histogram/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>histogram
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/inpaint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>inpaint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/morph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>morph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/regions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>regions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/threshold/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>threshold
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/ops/transforms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>transforms
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/progress/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>progress
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>spec
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>tables
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>types
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1_17" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_1_17" id="__nav_7_1_17_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>viz
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_1_17_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_1_17">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>viz
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  viz
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/viz/animate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>animate
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/viz/plotter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>plotter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/kiroshi/viz/views/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>views
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-goals-and-non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        1. Goals and non-goals
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        2. Principles
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-package-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        3. Package layout
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-entities" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4. Entities
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Entities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-frame" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        4.1. Frame
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-the-api-in-use" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5. The API in use
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. The API in use">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-steps" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.1. Steps
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-pipelines-sub-pipelines-and-parallel-branches" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.2. Pipelines, sub-pipelines and parallel branches
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53-running-flags-and-tracing" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.3. Running, flags and tracing
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54-batches-and-parallelism" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.4. Batches and parallelism
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#55-experiments" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.5. Experiments
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#56-configuration-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        5.6. Configuration files
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-state-machine" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        6. State machine
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-feature-flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        7. Feature flags
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-library-wrapping" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8. Library wrapping
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Library wrapping">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        8.1. Coverage
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-execution-and-reproducibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        9. Execution and reproducibility
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-gpu-planned-not-implemented" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        10. GPU (planned, not implemented)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-tooling" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        11. Tooling
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        12. Roadmap
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        13. Decisions
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+    <a href="https://github.com/gventino/kiroshi/edit/master/docs/design.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <span aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-file-pen" viewBox="0 0 24 24"><path d="M12.659 22H18a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v9.34"/><path d="M14 2v5a1 1 0 0 0 1 1h5M10.378 12.622a1 1 0 0 1 3 3.003L8.36 20.637a2 2 0 0 1-.854.506l-2.867.837a.5.5 0 0 1-.62-.62l.836-2.869a2 2 0 0 1 .506-.853z"/></svg>
+      </span>
+      <span class="md-visually-hidden">Edit this page</span>
+    </a>
+  
+  
+
+
+<h1 id="design">Design<a class="headerlink" href="#design" title="Permanent link">&para;</a></h1>
+<p>A framework for digital image processing projects. It does not reimplement image operations. It wraps OpenCV, NumPy, scikit-image and matplotlib/seaborn behind one cohesive API and gives the project its structure: pipelines as state machines, steps switched on and off by feature flags, batch and parallel execution, step-by-step tracing and experiments (grid search, ablation, sensitivity).</p>
+<p>The motivation comes from a skin lesion segmentation project (the PDI repo). Each part started as loose notebooks and was later reorganized into a state machine, a single context object, experiments as classes and batch evaluation. kiroshi is that organization from day one.</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">kiroshi</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ko</span>
+</code></pre></div>
+<h2 id="1-goals-and-non-goals">1. Goals and non-goals<a class="headerlink" href="#1-goals-and-non-goals" title="Permanent link">&para;</a></h2>
+<p><strong>Goals</strong></p>
+<ul>
+<li>Anything you would do by gluing <code>cv2</code>, <code>numpy</code> and <code>matplotlib</code> together should be doable through kiroshi alone: one unified, opinionated and fully typed API, so a project never needs to import the three libraries directly (it still can).</li>
+<li>Write an image processing pipeline as a list of small functions with validated parameters.</li>
+<li>Switch any step on or off through configuration, without touching code, and get ablation studies for free.</li>
+<li>See what each step did (traces, figures, GIFs) without plotting code inside the pipeline.</li>
+<li>Run the same pipeline on one image, on a batch in parallel, or over an experiment grid.</li>
+<li>One operations API on top of OpenCV, NumPy and scikit-image, with fixed conventions (color order, dtypes, masks).</li>
+<li>Pick the plotting backend: matplotlib or seaborn.</li>
+</ul>
+<p><strong>Non-goals (for now)</strong></p>
+<ul>
+<li>Reimplementing algorithms that OpenCV and scikit-image already provide.</li>
+<li>Distributed orchestration (Prefect, Airflow). The target is one machine with many cores.</li>
+<li>GPU: planned and documented (section 10), not implemented. The design keeps the door open: <code>ops</code> are pure array-in/array-out functions and <code>core</code> never computes on pixels.</li>
+<li>Neural networks.</li>
+</ul>
+<h2 id="2-principles">2. Principles<a class="headerlink" href="#2-principles" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Functions first.</strong> A step is a function <code>(Frame, Params) -&gt; Frame</code> registered with <code>@ko.step</code>. No subclassing of a <code>State</code> base class.</li>
+<li><strong>Composition over inheritance.</strong> Pipelines, machines and parallel branches are all <code>Node</code>s and nest freely. Extra behavior (caching, tracing, flags) is added through wrappers and observers, not subclasses.</li>
+<li><strong>Protocols over hierarchies.</strong> Contracts are <code>typing.Protocol</code>s (<code>Node</code>, <code>Executor</code>, <code>Plotter</code>, <code>Metric</code>, <code>Dataset</code>). Any object that satisfies the contract works.</li>
+<li><strong>Pydantic everywhere.</strong> Parameters, flags, pipeline specs, machines and the <code>Frame</code> itself are frozen pydantic models: validated, serializable and comparable, with one uniform API. The <code>Frame</code> uses <code>arbitrary_types_allowed</code> for its arrays, and its validators only check cheap things (dtype, number of dimensions, matching shapes). Steps build new frames with <code>Frame.replace(...)</code>, which goes through <code>model_copy(update=...)</code> and therefore skips revalidation in the hot path; <code>ko.run</code> validates each step's output only in debug mode.</li>
+<li><strong>Immutability.</strong> Every step returns a new <code>Frame</code>; nothing is modified in place. That makes tracing and parallelism safe. It is enforced: a frame's arrays are made read-only when the frame is built or returned by a step, so an in-place write raises instead of corrupting a trace or a cache entry.</li>
+<li><strong>Fixed conventions.</strong> Images are RGB <code>uint8</code> or <code>float32</code> in [0, 1]; masks are <code>bool</code>; coordinates are <code>(x, y)</code>. Conversions to and from OpenCV (BGR, 0/255) happen only at the edges (<code>io</code> and <code>ops</code>).</li>
+<li><strong>Typed arrays.</strong> Public functions take and return typed aliases instead of bare <code>ndarray</code>: <code>ko.Image</code> (RGB <code>uint8</code>/<code>float32</code>), <code>ko.Gray</code>, <code>ko.Mask</code> (<code>bool</code>), <code>ko.Contour</code> (<code>float</code> <code>(N, 2)</code> of <code>(x, y)</code>), <code>ko.Points</code>, <code>ko.Kernel</code>. They are <code>numpy.typing.NDArray</code> aliases, so they cost nothing at runtime and pyright checks them in strict mode.</li>
+<li><strong>Idiomatic Python.</strong> <code>pathlib</code>, <code>functools</code>, context managers, useful <code>__repr__</code>s, no metaclass magic.</li>
+<li><strong>Fail early, say where.</strong> Steps may declare the fields they <code>reads</code> and <code>writes</code>; <code>ko.check</code> follows them through pipelines, machines (every path to a state) and parallel blocks, and <code>run</code>, <code>run_batch</code> and <code>Experiment.run</code> call it before running. A step that raises is reported as a <code>StepError</code> with its path in the pipeline and a description of its input frame.</li>
+</ol>
+<h2 id="3-package-layout">3. Package layout<a class="headerlink" href="#3-package-layout" title="Permanent link">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>src/kiroshi/
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>├── __init__.py          public API: step, Params, Frame, Pipeline, Machine, Parallel, run, ...
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>├── core/
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>│   ├── frame.py         Frame (immutable context: fixed fields + extras)
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>│   ├── params.py        Params (pydantic base) and Flags
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>│   ├── step.py          @step, FunctionStep
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>│   ├── machine.py       Machine, Transition, Pipeline (linear sugar)
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>│   ├── parallel.py      Parallel (fork/join) and merge policies
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>│   ├── trace.py         Trace, TraceEvent, Observer
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>│   └── wiring.py        ko.check: declared reads/writes verified before running
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>├── ops/                 the cohesive wrapper over the libraries
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>│   ├── color.py         conversions and channels (rgb, hsv, lab, gray)
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>│   ├── filters.py       gaussian, median, bilateral
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>│   ├── morph.py         opening, closing, black-hat, structuring elements
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>│   ├── threshold.py     Otsu, adaptive, region growing
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>│   ├── regions.py       connected components, hole filling, region selection, border regions, moments, alignment
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>│   ├── contour.py       extraction, resampling, smoothing (Fourier, gaussian)
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>│   ├── geometry.py      resize, standardization, crop, pad, flip, rotate, affine and perspective warps
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>│   ├── edges.py         Canny, Sobel, Scharr, Laplacian
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>│   ├── histogram.py     histograms, equalization, CLAHE, back projection
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>│   ├── frequency.py     DFT/FFT, frequency-domain filters
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>│   ├── transforms.py    distance transform, Hough lines and circles, watershed, template matching
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>│   ├── features.py      corners, keypoints (ORB, SIFT), descriptor matching, homography
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>│   ├── draw.py          lines, shapes, text, contours and mask overlays
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>│   └── inpaint.py       Telea, Navier-Stokes
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a>├── types.py             typed array aliases: Image, Gray, Mask, Contour, Points, Kernel
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a>├── array.py             dtype and range helpers: to_float, to_uint8, normalize, clip, stack
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a>├── io.py                read/write images and video with conversions; ImageFolder, PairedFolder
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>├── metrics.py           Dice, Jaccard, pixel confusion matrix, HD95
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a>├── exec.py              Executor: Serial, Thread, Process; run and run_batch
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a>├── cache.py             prefix cache (memory and disk, limited by bytes); function fingerprints from code and captured values
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a>├── tables.py            pandas bridge: results, traces, datasets and flags as DataFrames, and back to samples
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>├── progress.py          progress line for batches and experiments
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>├── spec.py              PipelineSpec, MachineSpec: pipelines and machines &lt;-&gt; JSON/YAML; register, register_guard, register_merge
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a>├── experiments/
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>│   ├── variants.py      grid, ablation, sensitivity -&gt; lists of Variant
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a>│   ├── experiment.py    Experiment and ResultTable
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a>│   └── stats.py         bootstrap CI, Wilcoxon, Holm
+<a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>├── viz/
+<a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a>│   ├── plotter.py       Plotter protocol; MatplotlibPlotter, SeabornPlotter; use()
+<a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a>│   ├── views.py         overlay, image grid, trace trail
+<a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a>│   └── animate.py       Trace -&gt; GIF/MP4
+<a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a>└── backend.py           (planned, section 10) Backend: NumPy, CuPy, OpenCV T-API
+</code></pre></div>
+<h2 id="4-entities">4. Entities<a class="headerlink" href="#4-entities" title="Permanent link">&para;</a></h2>
+<pre class="mermaid"><code>classDiagram
+    direction LR
+
+    class Frame {
+        &lt;&lt;pydantic, frozen&gt;&gt;
+        +image: ndarray
+        +mask: ndarray | None
+        +contour: ndarray | None
+        +reference: ndarray | None
+        +extras: Mapping~str, ndarray~
+        +meta: Mapping~str, Any~
+        +replace(**fields) Frame
+        +with_extra(name, array) Frame
+        +extra(name) ndarray
+    }
+
+    class Params {
+        &lt;&lt;pydantic, frozen&gt;&gt;
+        +model_dump() dict
+        +replace(**changes) Params
+    }
+
+    class Node {
+        &lt;&lt;Protocol&gt;&gt;
+        +name: str
+        +flag: str | None
+        +__call__(frame) Frame
+    }
+
+    class FunctionStep {
+        +fn: Callable
+        +params: Params
+        +configure(**changes) FunctionStep
+    }
+
+    class Machine {
+        &lt;&lt;pydantic, frozen&gt;&gt;
+        +name: str
+        +nodes: Mapping~str, Node~
+        +transitions: tuple~Transition~
+        +initial: str
+        +finals: frozenset~str~
+        +flag: str | None
+        +to_mermaid(deep) str
+    }
+
+    class Pipeline {
+        &lt;&lt;factory&gt;&gt;
+        +linear(nodes, name) Machine
+    }
+
+    class Transition {
+        &lt;&lt;pydantic, frozen&gt;&gt;
+        +source: str
+        +target: str
+        +guard: Guard | None
+    }
+
+    class Guard {
+        &lt;&lt;Protocol&gt;&gt;
+        +__call__(frame) bool
+    }
+
+    class Parallel {
+        &lt;&lt;pydantic, frozen&gt;&gt;
+        +name: str
+        +branches: Mapping~str, Node~
+        +merge: Merge = strict
+    }
+
+    class Merge {
+        &lt;&lt;Protocol&gt;&gt;
+        +__call__(frame, results) Frame
+    }
+
+    class Flags {
+        &lt;&lt;pydantic, frozen&gt;&gt;
+        +enabled: Mapping~str, bool~
+        +is_on(flag) bool
+        +toggle(flag) Flags
+    }
+
+    class RunContext {
+        +flags: Flags
+        +observers: list~Observer~
+        +cache: Cache | None
+        +executor: Executor
+    }
+
+    class Trace {
+        +events: list~TraceEvent~
+        +flat() list~TraceEvent~
+        +tree() TraceEvent
+    }
+
+    class TraceEvent {
+        +path: tuple~str~
+        +frame: Frame
+        +seconds: float
+        +skipped: bool
+        +children: list~TraceEvent~
+    }
+
+    class Observer {
+        &lt;&lt;Protocol&gt;&gt;
+        +on_enter(path, frame)
+        +on_exit(path, frame, seconds)
+        +on_skip(path, frame)
+    }
+
+    class Executor {
+        &lt;&lt;Protocol&gt;&gt;
+        +map(fn, items) Iterator
+    }
+
+    class Cache {
+        +key(path, frame, params) str
+        +get(key) Frame | None
+        +put(key, frame)
+    }
+
+    class Dataset {
+        &lt;&lt;Protocol&gt;&gt;
+        +__iter__() Iterator~Sample~
+        +__len__() int
+    }
+
+    class Sample {
+        &lt;&lt;pydantic, frozen&gt;&gt;
+        +id: str
+        +frame: Frame
+    }
+
+    class Metric {
+        &lt;&lt;Protocol&gt;&gt;
+        +name: str
+        +__call__(pred, ref) float
+    }
+
+    class Variant {
+        &lt;&lt;pydantic, frozen&gt;&gt;
+        +label: str
+        +flags: Flags
+        +overrides: Mapping~str, Params~
+    }
+
+    class Experiment {
+        +pipeline: Node
+        +variants: list~Variant~
+        +metrics: list~Metric~
+        +run(dataset) ResultTable
+    }
+
+    class ResultTable {
+        +df: DataFrame
+        +summary() DataFrame
+        +compare(a, b) DataFrame
+        +save(path)
+    }
+
+    class Plotter {
+        &lt;&lt;Protocol&gt;&gt;
+        +image(ax, array)
+        +overlay(ax, image, mask)
+        +lines(ax, df, x, y, hue)
+        +bars(ax, df, x, y)
+    }
+
+    class Backend {
+        &lt;&lt;Protocol&gt;&gt;
+        +xp: module
+        +to_device(array)
+        +to_host(array)
+    }
+
+    Node &lt;|.. FunctionStep
+    Node &lt;|.. Machine
+    Node &lt;|.. Parallel
+    FunctionStep o-- Params
+    Machine o-- Node : contains (nestable)
+    Machine o-- Transition
+    Transition --&gt; Guard
+    Parallel o-- Node : branches
+    Parallel --&gt; Merge
+    Pipeline ..&gt; Machine : builds
+    Node ..&gt; Frame : Frame -&gt; Frame
+    RunContext o-- Flags
+    RunContext o-- Observer
+    RunContext o-- Cache
+    RunContext o-- Executor
+    Trace ..|&gt; Observer
+    Trace o-- TraceEvent
+    Dataset o-- Sample
+    Sample o-- Frame
+    Experiment o-- Node
+    Experiment o-- Variant
+    Experiment o-- Metric
+    Experiment ..&gt; Dataset
+    Experiment ..&gt; ResultTable
+    Variant o-- Flags
+    Executor &lt;|.. SerialExecutor
+    Executor &lt;|.. ThreadExecutor
+    Executor &lt;|.. ProcessExecutor
+    Plotter &lt;|.. MatplotlibPlotter
+    Plotter &lt;|.. SeabornPlotter
+    Backend &lt;|.. NumpyBackend
+    Backend &lt;|.. CupyBackend</code></pre>
+<p>The realization arrows (<code>&lt;|..</code>) are protocols, not inheritance: <code>FunctionStep</code>, <code>Machine</code> and <code>Parallel</code> only need <code>name</code>, <code>flag</code> and <code>__call__</code>. Data and configuration types (<code>Frame</code>, <code>Sample</code>, <code>Params</code>, <code>Flags</code>, <code>Variant</code>, <code>Transition</code>, <code>Machine</code>, <code>Parallel</code>) are frozen <code>pydantic.BaseModel</code>s; behavior comes from protocols and plain functions, not from class hierarchies.</p>
+<h3 id="41-frame">4.1. Frame<a class="headerlink" href="#41-frame" title="Permanent link">&para;</a></h3>
+<p><code>Frame</code> has fixed fields for what almost every image pipeline produces, plus <code>extras</code> for anything else:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>image</code></td>
+<td><code>ndarray</code> (H, W, 3) RGB or (H, W)</td>
+<td>the current image</td>
+</tr>
+<tr>
+<td><code>mask</code></td>
+<td><code>ndarray[bool]</code> (H, W) or <code>None</code></td>
+<td>the current segmentation</td>
+</tr>
+<tr>
+<td><code>contour</code></td>
+<td><code>ndarray[float]</code> (N, 2) of <code>(x, y)</code> or <code>None</code></td>
+<td>the current contour</td>
+</tr>
+<tr>
+<td><code>reference</code></td>
+<td><code>ndarray[bool]</code> (H, W) or <code>None</code></td>
+<td>ground truth, if any; steps never change it</td>
+</tr>
+<tr>
+<td><code>extras</code></td>
+<td><code>Mapping[str, ndarray]</code></td>
+<td>intermediate arrays (channels, hair masks, distance maps...)</td>
+</tr>
+<tr>
+<td><code>meta</code></td>
+<td><code>Mapping[str, Any]</code></td>
+<td>scalars and small values (thresholds, measures, ids)</td>
+</tr>
+</tbody>
+</table>
+<p>Validators check that <code>mask</code> and <code>reference</code> are boolean and share the image's height and width. Replacing <code>mask</code> drops the old <code>contour</code> unless a new one is given, so a stale contour never survives a new mask.</p>
+<h2 id="5-the-api-in-use">5. The API in use<a class="headerlink" href="#5-the-api-in-use" title="Permanent link">&para;</a></h2>
+<h3 id="51-steps">5.1. Steps<a class="headerlink" href="#51-steps" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">Field</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="kn">import</span><span class="w"> </span><span class="nn">kiroshi</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ko</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">kiroshi</span><span class="w"> </span><span class="kn">import</span> <span class="n">ops</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="k">class</span><span class="w"> </span><span class="nc">Smooth</span><span class="p">(</span><span class="n">ko</span><span class="o">.</span><span class="n">Params</span><span class="p">):</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>    <span class="n">sigma</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="n">Field</span><span class="p">(</span><span class="n">gt</span><span class="o">=</span><span class="mi">0</span><span class="p">)]</span> <span class="o">=</span> <span class="mf">8.0</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="nd">@ko</span><span class="o">.</span><span class="n">step</span><span class="p">(</span><span class="n">params</span><span class="o">=</span><span class="n">Smooth</span><span class="p">,</span> <span class="n">flag</span><span class="o">=</span><span class="s2">"smooth_channel"</span><span class="p">)</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="k">def</span><span class="w"> </span><span class="nf">smooth_channel</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="n">ko</span><span class="o">.</span><span class="n">Frame</span><span class="p">,</span> <span class="n">p</span><span class="p">:</span> <span class="n">Smooth</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ko</span><span class="o">.</span><span class="n">Frame</span><span class="p">:</span>
+<a id="__codelineno-2-15" name="__codelineno-2-15" href="#__codelineno-2-15"></a>    <span class="k">return</span> <span class="n">frame</span><span class="o">.</span><span class="n">with_extra</span><span class="p">(</span><span class="s2">"channel"</span><span class="p">,</span> <span class="n">ops</span><span class="o">.</span><span class="n">filters</span><span class="o">.</span><span class="n">gaussian</span><span class="p">(</span><span class="n">frame</span><span class="o">.</span><span class="n">extra</span><span class="p">(</span><span class="s2">"channel"</span><span class="p">),</span> <span class="n">p</span><span class="o">.</span><span class="n">sigma</span><span class="p">))</span>
+<a id="__codelineno-2-16" name="__codelineno-2-16" href="#__codelineno-2-16"></a>
+<a id="__codelineno-2-17" name="__codelineno-2-17" href="#__codelineno-2-17"></a>
+<a id="__codelineno-2-18" name="__codelineno-2-18" href="#__codelineno-2-18"></a><span class="nd">@ko</span><span class="o">.</span><span class="n">step</span>  <span class="c1"># no parameters and no flag: always runs</span>
+<a id="__codelineno-2-19" name="__codelineno-2-19" href="#__codelineno-2-19"></a><span class="k">def</span><span class="w"> </span><span class="nf">otsu</span><span class="p">(</span><span class="n">frame</span><span class="p">:</span> <span class="n">ko</span><span class="o">.</span><span class="n">Frame</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ko</span><span class="o">.</span><span class="n">Frame</span><span class="p">:</span>
+<a id="__codelineno-2-20" name="__codelineno-2-20" href="#__codelineno-2-20"></a>    <span class="k">return</span> <span class="n">frame</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">mask</span><span class="o">=</span><span class="n">ops</span><span class="o">.</span><span class="n">threshold</span><span class="o">.</span><span class="n">otsu</span><span class="p">(</span><span class="n">frame</span><span class="o">.</span><span class="n">extra</span><span class="p">(</span><span class="s2">"channel"</span><span class="p">)))</span>
+</code></pre></div>
+<p><code>@ko.step</code> returns a <code>FunctionStep</code>: calling it with a <code>Frame</code> runs the function with the default parameters, and <code>smooth_channel.configure(sigma=4)</code> returns another step with new (pydantic-validated) parameters.</p>
+<h3 id="52-pipelines-sub-pipelines-and-parallel-branches">5.2. Pipelines, sub-pipelines and parallel branches<a class="headerlink" href="#52-pipelines-sub-pipelines-and-parallel-branches" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">refine</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">Pipeline</span><span class="o">.</span><span class="n">linear</span><span class="p">(</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="p">[</span><span class="n">ops</span><span class="o">.</span><span class="n">morph</span><span class="o">.</span><span class="n">opening</span><span class="p">(</span><span class="mi">9</span><span class="p">),</span> <span class="n">ops</span><span class="o">.</span><span class="n">morph</span><span class="o">.</span><span class="n">closing</span><span class="p">(</span><span class="mi">9</span><span class="p">),</span> <span class="n">ops</span><span class="o">.</span><span class="n">regions</span><span class="o">.</span><span class="n">fill_holes</span><span class="p">(),</span> <span class="n">ops</span><span class="o">.</span><span class="n">regions</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"central"</span><span class="p">)],</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"refine"</span><span class="p">,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p">)</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">pipeline</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">Pipeline</span><span class="o">.</span><span class="n">linear</span><span class="p">(</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="p">[</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>        <span class="n">ops</span><span class="o">.</span><span class="n">geometry</span><span class="o">.</span><span class="n">standardize</span><span class="p">(</span><span class="mi">1024</span><span class="p">),</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>        <span class="n">remove_hair</span><span class="p">,</span>  <span class="c1"># a step</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>        <span class="n">ops</span><span class="o">.</span><span class="n">color</span><span class="o">.</span><span class="n">channel</span><span class="p">(</span><span class="s2">"s"</span><span class="p">),</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>        <span class="n">smooth_channel</span><span class="p">,</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>        <span class="n">otsu</span><span class="p">,</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>        <span class="n">refine</span><span class="p">,</span>  <span class="c1"># a sub-machine used as a step</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="n">ko</span><span class="o">.</span><span class="n">Parallel</span><span class="p">(</span>  <span class="c1"># branches over the same Frame, merged at the end</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>            <span class="p">{</span><span class="s2">"asymmetry"</span><span class="p">:</span> <span class="n">asymmetry</span><span class="p">,</span> <span class="s2">"border"</span><span class="p">:</span> <span class="n">border_irregularity</span><span class="p">},</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>        <span class="p">),</span>  <span class="c1"># default merge: fail if two branches write the same field</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>    <span class="p">],</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"segmentation"</span><span class="p">,</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="p">)</span>
+</code></pre></div>
+<p>Beyond linear pipelines, a <code>Machine</code> is declared in one call and validated on construction:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">segment</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">Machine</span><span class="p">(</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"segment"</span><span class="p">,</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>    <span class="n">nodes</span><span class="o">=</span><span class="p">{</span><span class="s2">"measure"</span><span class="p">:</span> <span class="n">measure_contrast</span><span class="p">,</span> <span class="s2">"otsu"</span><span class="p">:</span> <span class="n">otsu</span><span class="p">,</span> <span class="s2">"grow"</span><span class="p">:</span> <span class="n">region_growing</span><span class="p">,</span> <span class="s2">"refine"</span><span class="p">:</span> <span class="n">refine</span><span class="p">},</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="n">transitions</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>        <span class="n">ko</span><span class="o">.</span><span class="n">Transition</span><span class="p">(</span><span class="s2">"measure"</span><span class="p">,</span> <span class="s2">"grow"</span><span class="p">,</span> <span class="n">when</span><span class="o">=</span><span class="k">lambda</span> <span class="n">f</span><span class="p">:</span> <span class="n">f</span><span class="o">.</span><span class="n">meta</span><span class="p">[</span><span class="s2">"contrast"</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="p">),</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="n">ko</span><span class="o">.</span><span class="n">Transition</span><span class="p">(</span><span class="s2">"measure"</span><span class="p">,</span> <span class="s2">"otsu"</span><span class="p">),</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="n">ko</span><span class="o">.</span><span class="n">Transition</span><span class="p">(</span><span class="s2">"otsu"</span><span class="p">,</span> <span class="s2">"refine"</span><span class="p">),</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>        <span class="n">ko</span><span class="o">.</span><span class="n">Transition</span><span class="p">(</span><span class="s2">"grow"</span><span class="p">,</span> <span class="s2">"refine"</span><span class="p">),</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="p">],</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">initial</span><span class="o">=</span><span class="s2">"measure"</span><span class="p">,</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">finals</span><span class="o">=</span><span class="p">{</span><span class="s2">"refine"</span><span class="p">},</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="p">)</span>
+</code></pre></div>
+<p>There is no <code>add_state</code>/<code>add_transition</code>: to change a machine, build a new one (<code>segment.model_copy(update=...)</code> or a helper such as <code>ko.replace_node(segment, "otsu", other)</code>).</p>
+<h3 id="53-running-flags-and-tracing">5.3. Running, flags and tracing<a class="headerlink" href="#53-running-flags-and-tracing" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">frame</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"lesion.jpg"</span><span class="p">)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">result</span> <span class="o">=</span> <span class="n">pipeline</span><span class="p">(</span><span class="n">frame</span><span class="p">)</span>  <span class="c1"># runs everything</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">pipeline</span><span class="p">,</span> <span class="n">frame</span><span class="p">,</span> <span class="n">flags</span><span class="o">=</span><span class="p">{</span><span class="s2">"smooth_channel"</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">trace</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">trace</span><span class="p">(</span><span class="n">pipeline</span><span class="p">,</span> <span class="n">frame</span><span class="p">)</span>  <span class="c1"># transparent tracing</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">trace</span><span class="o">.</span><span class="n">flat</span><span class="p">():</span>  <span class="c1"># includes the steps inside "refine"</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="nb">print</span><span class="p">(</span><span class="s2">" / "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">event</span><span class="o">.</span><span class="n">path</span><span class="p">),</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">seconds</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="n">ko</span><span class="o">.</span><span class="n">viz</span><span class="o">.</span><span class="n">use</span><span class="p">(</span><span class="s2">"seaborn"</span><span class="p">)</span>  <span class="c1"># or "matplotlib"</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="n">ko</span><span class="o">.</span><span class="n">viz</span><span class="o">.</span><span class="n">trail</span><span class="p">(</span><span class="n">trace</span><span class="p">,</span> <span class="n">fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"mask"</span><span class="p">])</span>  <span class="c1"># step-by-step figure</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="n">ko</span><span class="o">.</span><span class="n">viz</span><span class="o">.</span><span class="n">animate</span><span class="p">(</span><span class="n">trace</span><span class="p">,</span> <span class="s2">"pipeline.gif"</span><span class="p">)</span>
+</code></pre></div>
+<p>A disabled step becomes the identity and shows up in the trace with <code>skipped=True</code>.</p>
+<h3 id="54-batches-and-parallelism">5.4. Batches and parallelism<a class="headerlink" href="#54-batches-and-parallelism" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">dataset</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">PairedFolder</span><span class="p">(</span><span class="s2">"data/images"</span><span class="p">,</span> <span class="s2">"data/masks"</span><span class="p">,</span> <span class="n">reference_suffix</span><span class="o">=</span><span class="s2">"_segmentation.png"</span><span class="p">)</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">results</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">run_batch</span><span class="p">(</span><span class="n">pipeline</span><span class="p">,</span> <span class="n">dataset</span><span class="p">,</span> <span class="n">executor</span><span class="o">=</span><span class="n">ko</span><span class="o">.</span><span class="n">exec</span><span class="o">.</span><span class="n">Process</span><span class="p">(</span><span class="n">workers</span><span class="o">=</span><span class="mi">8</span><span class="p">),</span> <span class="n">cache</span><span class="o">=</span><span class="n">ko</span><span class="o">.</span><span class="n">DiskCache</span><span class="p">(</span><span class="s2">".cache"</span><span class="p">))</span>
+</code></pre></div>
+<p>The executor is swappable: <code>Serial</code> (debugging), <code>Thread</code> (OpenCV and NumPy release the GIL in most operations) and <code>Process</code>. <code>Parallel</code> branches use the executor from the <code>RunContext</code>.</p>
+<h3 id="55-experiments">5.5. Experiments<a class="headerlink" href="#55-experiments" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">variants</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">experiments</span><span class="o">.</span><span class="n">ablation</span><span class="p">(</span><span class="n">pipeline</span><span class="p">)</span>  <span class="c1"># 2^n flag combinations, "full" first</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="n">variants</span> <span class="o">+=</span> <span class="n">ko</span><span class="o">.</span><span class="n">experiments</span><span class="o">.</span><span class="n">grid</span><span class="p">({</span><span class="s2">"smooth_channel"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"sigma"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">16</span><span class="p">]}})</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">variants</span> <span class="o">+=</span> <span class="n">ko</span><span class="o">.</span><span class="n">experiments</span><span class="o">.</span><span class="n">sensitivity</span><span class="p">({</span><span class="s2">"refine.closing"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"size"</span><span class="p">:</span> <span class="p">[</span><span class="mi">3</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">61</span><span class="p">]}})</span>  <span class="c1"># one parameter at a time</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">table</span> <span class="o">=</span> <span class="n">ko</span><span class="o">.</span><span class="n">Experiment</span><span class="p">(</span><span class="n">pipeline</span><span class="p">,</span> <span class="n">variants</span><span class="p">,</span> <span class="n">metrics</span><span class="o">=</span><span class="p">[</span><span class="n">ko</span><span class="o">.</span><span class="n">metrics</span><span class="o">.</span><span class="n">dice</span><span class="p">,</span> <span class="n">ko</span><span class="o">.</span><span class="n">metrics</span><span class="o">.</span><span class="n">jaccard</span><span class="p">])</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">table</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="s2">"dice"</span><span class="p">)</span>  <span class="c1"># mean, std, median, bootstrap CI per variant</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="n">table</span><span class="o">.</span><span class="n">compare</span><span class="p">(</span><span class="s2">"full"</span><span class="p">,</span> <span class="s2">"without smooth_channel"</span><span class="p">)</span>  <span class="c1"># paired difference, CI, Wilcoxon, rank-biserial r</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">table</span><span class="o">.</span><span class="n">against</span><span class="p">(</span><span class="s2">"full"</span><span class="p">)</span>  <span class="c1"># every variant against "full", Holm-adjusted p-values</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">table</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"results/"</span><span class="p">)</span>  <span class="c1"># results.csv and means.csv</span>
+</code></pre></div>
+<p>Parameters are changed by path (<code>ko.configure(pipeline, "refine.closing", size=25)</code>), so a variant never rebuilds the pipeline by hand. Ablation reuses the prefix cache: combinations that start with the same enabled steps compute that prefix only once (the optimization from part 4 of the PDI project, made generic). <code>Experiment</code> is a plain class: its phases are short enough that a state machine would add ceremony without adding structure.</p>
+<h3 id="56-configuration-files">5.6. Configuration files<a class="headerlink" href="#56-configuration-files" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># pipeline.yaml</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">segmentation</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nt">flags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">smooth_channel</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> remove_hair</span><span class="p">:</span><span class="w"> </span><span class="nv">false</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nt">steps</span><span class="p">:</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="nv">ops.geometry.standardize</span><span class="p p-Indicator">,</span><span class="nt"> args</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">longest</span><span class="p">:</span><span class="w"> </span><span class="nv">1024</span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="nv">ops.color.channel</span><span class="p p-Indicator">,</span><span class="nt"> args</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="nv">saturation</span><span class="p p-Indicator">},</span><span class="nt"> into</span><span class="p">:</span><span class="w"> </span><span class="nv">extras.s</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="nv">smooth_channel</span><span class="p p-Indicator">,</span><span class="nt"> args</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">sigma</span><span class="p">:</span><span class="w"> </span><span class="nv">8</span><span class="p p-Indicator">}}</span><span class="w">            </span><span class="c1"># a step registered with ko.register</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="nv">ops.threshold.otsu</span><span class="p p-Indicator">,</span><span class="nt"> inputs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">extras.s</span><span class="p p-Indicator">],</span><span class="nt"> into</span><span class="p">:</span><span class="w"> </span><span class="nv">mask</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">refine</span><span class="w">                                      </span><span class="c1"># a nested pipeline</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="nv">ops.morph.closing</span><span class="p p-Indicator">,</span><span class="nt"> args</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">size</span><span class="p">:</span><span class="w"> </span><span class="nv">9</span><span class="p p-Indicator">},</span><span class="nt"> inputs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">mask</span><span class="p p-Indicator">]}</span>
+</code></pre></div>
+<p><code>ko.PipelineSpec</code> reads and writes this format (<code>load</code>, <code>save</code>, <code>build</code>, <code>from_node</code>). <code>op</code> is a function in <code>kiroshi.ops</code>, any importable function (<code>package.module:function</code>) or a registered step. The input list is called <code>inputs</code> and not <code>on</code> because YAML 1.1 reads <code>on</code> as a boolean. Linear pipelines, nested pipelines and parallel blocks can be described; guarded machines and custom merge functions stay in code:</p>
+<div class="language-yaml highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">parallel</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shape</span><span class="w">            </span><span class="c1"># ko.Parallel: every branch reads the same frame</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="nt">merge</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">strict</span><span class="w">              </span><span class="c1"># strict | last_wins | namespaced</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">flag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">measure</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">branches</span><span class="p">:</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">      </span><span class="nt">hull</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="nv">ops.contour.convex_hull</span><span class="p p-Indicator">,</span><span class="nt"> inputs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">contour</span><span class="p p-Indicator">],</span><span class="nt"> into</span><span class="p">:</span><span class="w"> </span><span class="nv">extras.hull</span><span class="p p-Indicator">}</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">      </span><span class="nt">size</span><span class="p">:</span><span class="w">                    </span><span class="c1"># a branch can be a sub-pipeline, named after the branch</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">        </span><span class="nt">steps</span><span class="p">:</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="nv">ops.contour.area</span><span class="p p-Indicator">,</span><span class="nt"> inputs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">contour</span><span class="p p-Indicator">],</span><span class="nt"> into</span><span class="p">:</span><span class="w"> </span><span class="nv">meta.area</span><span class="p p-Indicator">}</span>
+</code></pre></div>
+<h2 id="6-state-machine">6. State machine<a class="headerlink" href="#6-state-machine" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>States</strong> are <code>Node</code>s. A <code>Machine</code> is also a <code>Node</code>, so machines nest.</li>
+<li><strong>Transitions</strong> have an optional guard. The first guard that holds fires, in insertion order.</li>
+<li><strong>Declarative and validated on construction.</strong> A <code>Machine</code> is a frozen model built in one call. Its validator rejects unknown states, unreachable states, dead ends, shadowed guards and cycles with no way out, raising <code>InvalidMachineError</code>. Sub-machines are validated when they are built, so a composed machine is always valid.</li>
+<li><strong>A global step limit</strong> per run guards against accidental cycles.</li>
+<li><strong>Hierarchical tracing:</strong> each <code>TraceEvent</code> has a <code>path</code> (<code>("segmentation", "refine", "opening")</code>) and <code>children</code>. <code>flat()</code> lists everything in execution order; <code>tree()</code> returns the tree.</li>
+<li><strong>Mermaid:</strong> <code>to_mermaid(deep=True)</code> draws sub-machines as composite states.</li>
+</ul>
+<h2 id="7-feature-flags">7. Feature flags<a class="headerlink" href="#7-feature-flags" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Any <code>Node</code> may declare <code>flag="name"</code>. Without a flag it always runs.</li>
+<li><code>Flags</code> is a pydantic model with the state of each flag. Sources, from lowest to highest priority: defaults in code, a YAML file, environment variables (<code>KIROSHI_FLAG_SMOOTH_CHANNEL=0</code>) and arguments to <code>ko.run</code>.</li>
+<li><strong>Parallel merge:</strong> by default (<code>ko.merge.strict</code>) the branches' outputs are combined field by field and a <code>MergeConflictError</code> is raised if two branches wrote the same field or the same <code>extras</code>/<code>meta</code> key. Other policies (<code>ko.merge.last_wins</code>, <code>ko.merge.namespaced</code>) are opt-in.</li>
+<li><code>ko.flags_of(pipeline)</code> lists a pipeline's flags, including those inside sub-machines, and reports duplicate names.</li>
+<li>Ablation is just a generator of <code>Flags</code>.</li>
+</ul>
+<h2 id="8-library-wrapping">8. Library wrapping<a class="headerlink" href="#8-library-wrapping" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong><code>kiroshi.ops</code>:</strong> one namespace per topic, always with the same type conventions (section 2). Every operation is a pure function (<code>ops.morph.closing(mask, 9)</code>). Any of them becomes a pipeline step with <code>ko.apply</code>, which also says which frame fields it reads and writes: <code>ko.apply(ops.threshold.otsu).on("extras.saturation", into="mask")</code>. Keyword names are checked against the function's signature when the step is built. A source ending in <code>?</code> (<code>"extras.valid?"</code>) is optional: when it is missing the function receives <code>None</code>.</li>
+<li><strong><code>kiroshi.io</code>:</strong> reading and writing, with the BGR &lt;-&gt; RGB and 0/255 &lt;-&gt; <code>bool</code> conversions in a single place.</li>
+<li><strong><code>kiroshi.metrics</code>:</strong> segmentation metrics (Dice, Jaccard, pixel confusion matrix, HD95) as functions that satisfy the <code>Metric</code> protocol.</li>
+<li><strong><code>kiroshi.viz</code>:</strong> the <code>Plotter</code> protocol separates what to draw from how to draw it. <code>ko.viz.use("seaborn" | "matplotlib")</code> switches the backend globally; <code>with ko.viz.using("seaborn"):</code> switches it for a block. The high-level views (<code>overlay</code>, <code>grid</code>, <code>trail</code>, <code>animate</code>) only talk to the <code>Plotter</code>. The default palette is colorblind-safe.</li>
+</ul>
+<h3 id="81-coverage">8.1. Coverage<a class="headerlink" href="#81-coverage" title="Permanent link">&para;</a></h3>
+<p>The <code>ops</code> namespaces are organized by task, not by library. The table maps what a project usually imports from each library to where it lives in kiroshi:</p>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Usually done with</th>
+<th>kiroshi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read/write images and video, color order</td>
+<td><code>cv2.imread</code>, <code>cv2.VideoCapture</code>, <code>cv2.cvtColor(..., BGR2RGB)</code></td>
+<td><code>ko.io</code></td>
+</tr>
+<tr>
+<td>dtype, range and stacking</td>
+<td><code>np.clip</code>, <code>astype</code>, <code>np.stack</code>, <code>cv2.normalize</code></td>
+<td><code>ko.array</code></td>
+</tr>
+<tr>
+<td>Color spaces and channels</td>
+<td><code>cv2.cvtColor</code>, <code>cv2.split</code></td>
+<td><code>ko.ops.color</code></td>
+</tr>
+<tr>
+<td>Smoothing and denoising</td>
+<td><code>cv2.GaussianBlur</code>, <code>medianBlur</code>, <code>bilateralFilter</code>, <code>fastNlMeansDenoising</code></td>
+<td><code>ko.ops.filters</code></td>
+</tr>
+<tr>
+<td>Morphology</td>
+<td><code>cv2.morphologyEx</code>, <code>getStructuringElement</code></td>
+<td><code>ko.ops.morph</code></td>
+</tr>
+<tr>
+<td>Thresholding and region growing</td>
+<td><code>cv2.threshold</code>, <code>adaptiveThreshold</code>, <code>floodFill</code></td>
+<td><code>ko.ops.threshold</code></td>
+</tr>
+<tr>
+<td>Edges and gradients</td>
+<td><code>cv2.Canny</code>, <code>Sobel</code>, <code>Scharr</code>, <code>Laplacian</code></td>
+<td><code>ko.ops.edges</code></td>
+</tr>
+<tr>
+<td>Connected components and regions</td>
+<td><code>cv2.connectedComponentsWithStats</code>, <code>floodFill</code></td>
+<td><code>ko.ops.regions</code></td>
+</tr>
+<tr>
+<td>Contours and shape</td>
+<td><code>cv2.findContours</code>, <code>approxPolyDP</code>, <code>moments</code>, <code>convexHull</code></td>
+<td><code>ko.ops.contour</code></td>
+</tr>
+<tr>
+<td>Geometry</td>
+<td><code>cv2.resize</code>, <code>warpAffine</code>, <code>warpPerspective</code>, <code>flip</code>, <code>copyMakeBorder</code></td>
+<td><code>ko.ops.geometry</code></td>
+</tr>
+<tr>
+<td>Histograms and contrast</td>
+<td><code>cv2.calcHist</code>, <code>equalizeHist</code>, <code>createCLAHE</code>, <code>calcBackProject</code></td>
+<td><code>ko.ops.histogram</code></td>
+</tr>
+<tr>
+<td>Frequency domain</td>
+<td><code>np.fft</code>, <code>cv2.dft</code></td>
+<td><code>ko.ops.frequency</code></td>
+</tr>
+<tr>
+<td>Classic transforms</td>
+<td><code>cv2.distanceTransform</code>, <code>HoughLinesP</code>, <code>HoughCircles</code>, <code>watershed</code>, <code>matchTemplate</code></td>
+<td><code>ko.ops.transforms</code></td>
+</tr>
+<tr>
+<td>Features and matching</td>
+<td><code>cv2.ORB_create</code>, <code>SIFT_create</code>, <code>BFMatcher</code>, <code>findHomography</code></td>
+<td><code>ko.ops.features</code></td>
+</tr>
+<tr>
+<td>Inpainting</td>
+<td><code>cv2.inpaint</code></td>
+<td><code>ko.ops.inpaint</code></td>
+</tr>
+<tr>
+<td>Drawing on images</td>
+<td><code>cv2.line</code>, <code>rectangle</code>, <code>putText</code>, <code>drawContours</code></td>
+<td><code>ko.ops.draw</code></td>
+</tr>
+<tr>
+<td>Figures</td>
+<td><code>plt.subplots</code>, <code>imshow</code>, <code>contour</code>, <code>hist</code>, seaborn plots</td>
+<td><code>ko.viz</code></td>
+</tr>
+<tr>
+<td>Metrics</td>
+<td>hand-written Dice/Jaccard/confusion counts</td>
+<td><code>ko.metrics</code></td>
+</tr>
+</tbody>
+</table>
+<p>Every <code>ops</code> function has a fixed signature style: the array first, then keyword parameters with defaults, returning a new array of a documented type. OpenCV's flags and magic integers become <code>enum.StrEnum</code>s (<code>ko.ops.morph.Shape.ELLIPSE</code>, <code>ko.ops.inpaint.Method.TELEA</code>).</p>
+<h2 id="9-execution-and-reproducibility">9. Execution and reproducibility<a class="headerlink" href="#9-execution-and-reproducibility" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>RunContext</code> carries flags, observers, cache and executor; it is passed explicitly or set with <code>with ko.context(...)</code>.</li>
+<li>Every batch run can write <code>environment.json</code> (package versions, seed, flags, pipeline spec).</li>
+<li>Cache keys are chained: the root frame is hashed once, and each step's output key is derived from its input key and the step's fingerprint (function and parameters), so arrays are never re-hashed. Only plain steps are cached, and steps built from lambdas or nested functions are skipped because their names do not identify them. <code>MemoryCache</code> is per process; <code>DiskCache</code> is shared between processes and runs.</li>
+<li><code>ko.exec.Process</code> pickles tasks: nodes must be importable (no lambdas), and <code>ko.run_batch</code> passes flags and cache to each task explicitly.</li>
+</ul>
+<h2 id="10-gpu-planned-not-implemented">10. GPU (planned, not implemented)<a class="headerlink" href="#10-gpu-planned-not-implemented" title="Permanent link">&para;</a></h2>
+<p><strong>Status:</strong> documented only. There is no NVIDIA GPU available to test on, and GPU code that is never run breaks silently, so nothing ships until it can run in tests. The <code>Backend</code> and its implementations in the diagram of section 4 are this plan, not existing code.</p>
+<p><strong>Why the current design does not need to change:</strong></p>
+<ul>
+<li><code>ops</code> are pure functions (arrays in, arrays out) behind one module per task, so each can get a second implementation without touching its callers.</li>
+<li><code>core</code> (machines, flags, tracing, merge) never computes on pixels. Only three places touch array contents and would need a device-aware path: <code>Frame</code> validation (dtype and shape only, already device-agnostic), the cache's content hash (<code>tobytes</code>, which needs the array on the host) and <code>io</code>/<code>viz</code> (which need host arrays anyway).</li>
+</ul>
+<p><strong>Plan:</strong></p>
+<ol>
+<li><code>Backend</code> protocol in <code>kiroshi/backend.py</code>: <code>xp</code> (the array module), <code>to_device(array)</code>, <code>to_host(array)</code>, and a name used in the trace.</li>
+<li>Two candidate backends:</li>
+<li><strong>CuPy</strong> (NVIDIA, CUDA): <code>cupy</code> arrays, with <code>cupyx.scipy.ndimage</code> for filters, morphology, labelling and distance transforms. Needs NVIDIA hardware to test.</li>
+<li><strong>OpenCV T-API</strong> (<code>cv2.UMat</code>, OpenCL): runs on integrated Intel/AMD GPUs too, so it could be tested on a laptop. It covers the <code>cv2</code> functions <code>ops</code> already wraps, but only those: NumPy code paths stay on the CPU.</li>
+<li>Dispatch per operation: <code>ops</code> functions look at the input array type (NumPy, CuPy, <code>UMat</code>) and call the matching implementation; an operation without one copies to the host, runs on the CPU and records the transfer in the trace, so slow paths are visible.</li>
+<li><code>ko.context(backend="cupy")</code> moves the root frame to the device once and <code>io</code>/<code>viz</code> move results back, so pipelines and steps written today keep working unchanged.</li>
+<li>Tests: the NumPy path keeps running everywhere; GPU tests are marked and run only on a machine that has the device.</li>
+</ol>
+<h2 id="11-tooling">11. Tooling<a class="headerlink" href="#11-tooling" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Python 3.13 or newer (developed on 3.15), managed with <code>uv</code> (<code>pyproject.toml</code>, <code>uv.lock</code>).</li>
+<li>CI runs locally, not on a hosted service: <code>just check</code> runs lint, types, complexity, the tests on 3.13, 3.14 and 3.15, the tests with the oldest allowed dependency versions, the synthetic demos as smoke tests, the built wheel in a clean environment and the docs build.</li>
+<li>Documentation site built with Zensical (<code>zensical.toml</code>, <code>just docs</code>): a guide, the demos and an API reference generated by mkdocstrings. Every Python example in the docs runs as a test (<code>tests/test_docs.py</code>), and the site is published from a maintainer's machine to the <code>gh-pages</code> branch (<code>just docs-deploy</code>).</li>
+<li><code>ruff</code> (format and lint), <code>pyright</code> in strict mode, <code>pytest</code> with <code>hypothesis</code> for the core invariants, <code>xenon</code> (radon) with a complexity limit of A.</li>
+<li>Distribution: the name <code>kiroshi</code> is already taken on PyPI; the package is <code>kiroshi-optics</code>, imported as <code>kiroshi</code>, MIT-licensed, released from a maintainer's machine with <code>just release</code> (TestPyPI first; see <code>RELEASING.md</code>).</li>
+<li>Dependencies: <code>numpy</code>, <code>opencv-python-headless</code>, <code>pydantic</code>, <code>pandas</code>, <code>matplotlib</code>; <code>seaborn</code>, <code>scipy</code>, <code>scikit-image</code>, <code>pyyaml</code> and <code>imageio</code> as extras (<code>kiroshi-optics[seaborn]</code>, <code>[stats]</code>, <code>[skimage]</code>, <code>[yaml]</code>, <code>[anim]</code>). Lower bounds are the oldest versions the tests pass with (<code>just lowest</code>), not the newest ones.</li>
+</ul>
+<h2 id="12-roadmap">12. Roadmap<a class="headerlink" href="#12-roadmap" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Deliverable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Skeleton with <code>uv</code>, local CI (lint, types, complexity, tests), this document (done)</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Core: <code>Frame</code>, <code>Params</code>, <code>@step</code>, <code>Machine</code>, <code>Pipeline</code>, <code>Parallel</code> (merge policies), <code>Flags</code>, <code>Trace</code>, <code>run</code>, <code>context</code>, <code>flags_of</code>, <code>to_mermaid</code>; serial and thread executors (done)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>types</code>, <code>array</code>, <code>io</code>, datasets, <code>ops</code> (by task, section 8.1) with <code>ko.apply</code>, <code>metrics</code>, <code>viz</code> (matplotlib and seaborn, trails, GIFs), process executor, <code>run_batch</code>, memory and disk caches (done)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Experiments (grid, ablation, sensitivity), <code>ResultTable</code> and statistics, <code>ko.configure</code>; YAML/JSON <code>PipelineSpec</code> (done)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>MP4 animations, API documentation (done); packaging for PyPI: license, metadata, lowest-version and wheel checks, release recipe (done); first public release</td>
+</tr>
+<tr>
+<td>later</td>
+<td>GPU backends (section 10), once there is hardware to test them</td>
+</tr>
+<tr>
+<td>done</td>
+<td>Port of the PDI project's final pipeline as an acceptance test (<code>demo/</code>): masks and shape measures identical on the 100 validation images</td>
+</tr>
+</tbody>
+</table>
+<h2 id="13-decisions">13. Decisions<a class="headerlink" href="#13-decisions" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Free named layers or fixed fields in <code>Frame</code>?</td>
+<td>Fixed fields (<code>image</code>, <code>mask</code>, <code>contour</code>, <code>reference</code>) plus <code>extras</code> and <code>meta</code> (section 4.1)</td>
+</tr>
+<tr>
+<td>Default merge policy for <code>Parallel</code>?</td>
+<td>Fail on conflicting fields or keys (<code>ko.merge.strict</code>)</td>
+</tr>
+<tr>
+<td>Mutable <code>Machine</code> builder or declarative construction?</td>
+<td>Declarative, in one call, validated on construction</td>
+</tr>
+<tr>
+<td>Should <code>Frame</code> be a pydantic model?</td>
+<td>Yes, frozen, with <code>arbitrary_types_allowed</code> and cheap validators; <code>replace</code> skips revalidation</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../demos/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Demos">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Demos
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../changelog/" class="md-footer__link md-footer__link--next" aria-label="Next: Changelog">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Changelog
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      MIT License &copy; 2026 Gustavo Ventino
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","content.action.edit","navigation.instant","navigation.tabs","navigation.sections","navigation.top","navigation.footer","search.highlight","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  </body>
+</html>

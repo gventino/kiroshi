@@ -1,0 +1,3630 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Opinionated, typed image processing on top of OpenCV, NumPy, matplotlib and pandas.">
+      
+      
+      
+        <link rel="canonical" href="https://kiroshi.gventino.com/reference/kiroshi/experiments/experiment/">
+      
+      
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../stats/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/icon.png">
+      <meta name="generator" content="zensical-0.1.5">
+    
+    
+      
+        <title>experiment - kiroshi</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../../../../assets/stylesheets/modern/main.5cb9f1ba.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../../../..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce(((e,t)=>(e<<5)-e+t.charCodeAt(0)),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="deep-purple">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../../.." title="kiroshi" class="md-header__button md-logo" aria-label="kiroshi" data-md-component="logo">
+      
+  <img src="../../../../assets/icon.png" alt="kiroshi">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            kiroshi
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              experiment
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="black" data-md-color-accent="deep-purple"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="deep-purple"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/gventino/kiroshi" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    gventino/kiroshi
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../.." class="md-tabs__link">
+        
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../getting-started/" class="md-tabs__link">
+        
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+      
+    
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../guide/frames-and-steps/" class="md-tabs__link">
+          
+  
+  Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../demos/" class="md-tabs__link">
+        
+  
+  Demos
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../design/" class="md-tabs__link">
+        
+  
+  Design
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../changelog/" class="md-tabs__link">
+        
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+      
+    
+    
+    
+      
+  
+  
+  
+    
+  
+  
+    
+      
+    
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../" class="md-tabs__link">
+          
+  
+  API reference
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="kiroshi" class="md-nav__button md-logo" aria-label="kiroshi" data-md-component="logo">
+      
+  <img src="../../../../assets/icon.png" alt="kiroshi">
+
+    </a>
+    kiroshi
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/gventino/kiroshi" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    gventino/kiroshi
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Getting started
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guide
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_3">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guide
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guide/frames-and-steps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Frames and steps
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guide/composition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Composition
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guide/flags-and-tracing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Flags and tracing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guide/batches-and-caching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Batches and caching
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guide/experiments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Experiments
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guide/specs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Specs
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guide/viz-and-tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Plots and tables
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../demos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Demos
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Design
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  API reference
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_7">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  API reference
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_1" id="__nav_7_1_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>kiroshi
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_1_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_7_1">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>kiroshi
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  kiroshi
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>api
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../array/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>array
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>cache
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_1_5" id="__nav_7_1_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>core
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_1_5_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_1_5">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>core
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  core
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/apply/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>apply
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/configure/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>configure
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>flags
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/frame/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>frame
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/inspect/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>inspect
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/machine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>machine
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/merge/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>merge
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/node/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>node
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/parallel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>parallel
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/params/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>params
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>runtime
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>step
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/trace/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>trace
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../core/wiring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>wiring
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>data
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>errors
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../exec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>exec
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1_9" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_1_9" id="__nav_7_1_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>experiments
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_1_9_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_7_1_9">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>experiments
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  experiments
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>experiment
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>experiment
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-type_alias"></code>&nbsp;Resolution
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Experiment" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;Experiment
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Experiment">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Experiment.run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;run
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Experiment.check" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;check
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Experiment.evaluate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;evaluate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;ResultTable
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ResultTable">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;values
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.means" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;means
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;summary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.compare" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;compare
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.against" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;against
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.ranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;ranking
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.save" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;save
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stats/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>stats
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../variants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>variants
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>io
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../metrics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>metrics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1_12" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_1_12" id="__nav_7_1_12_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>ops
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_1_12_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_1_12">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>ops
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  ops
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/color/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>color
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/contour/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>contour
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/draw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>draw
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/edges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>edges
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/features/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>features
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/filters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>filters
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/frequency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>frequency
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/geometry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>geometry
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/histogram/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>histogram
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/inpaint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>inpaint
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/morph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>morph
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/regions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>regions
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/threshold/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>threshold
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../ops/transforms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>transforms
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../progress/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>progress
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>spec
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>tables
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../types/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>types
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_1_17" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_1_17" id="__nav_7_1_17_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>viz
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_1_17_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_7_1_17">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>viz
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  viz
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../viz/animate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>animate
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../viz/plotter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>plotter
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../viz/views/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>views
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-type_alias"></code>&nbsp;Resolution
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Experiment" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;Experiment
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Experiment">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Experiment.run" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;run
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Experiment.check" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;check
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.Experiment.evaluate" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;evaluate
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;ResultTable
+      </span>
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ResultTable">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.values" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;values
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.means" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;means
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;summary
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.compare" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;compare
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.against" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;against
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.ranking" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;ranking
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kiroshi.experiments.experiment.ResultTable.save" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;save
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+
+<div class="doc doc-object doc-module">
+
+
+
+<h1 id="kiroshi.experiments.experiment" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-module"></code>            <span class="doc doc-object-name doc-module-name">kiroshi.experiments.experiment</span>
+
+
+<a href="#kiroshi.experiments.experiment" class="headerlink" title="Permanent link">&para;</a></h1>
+
+    <div class="doc doc-contents first">
+
+        <p><code>Experiment</code>: evaluates variants of a pipeline on a dataset; <code>ResultTable</code>: the results and their statistics.</p>
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-type_alias">
+
+
+
+<h2 id="kiroshi.experiments.experiment.Resolution" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-type_alias"></code>            <span class="doc doc-object-name doc-type_alias-name">Resolution</span>
+
+
+<a href="#kiroshi.experiments.experiment.Resolution" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nc">Resolution</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-external" title="typing.Literal" href="https://docs.python.org/3/library/typing.html#typing.Literal">Literal</a></span><span class="p">[</span><span class="s1">'output'</span><span class="p">,</span> <span class="s1">'input'</span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Where masks are compared: at the pipeline's output size, or at the input's (original) size.</p>
+    </div>
+
+</div>
+
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="kiroshi.experiments.experiment.Experiment" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">Experiment</span>
+
+
+<a href="#kiroshi.experiments.experiment.Experiment" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">Experiment</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">pipeline</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Node (kiroshi.core.node.Node)" href="../../core/node/#kiroshi.core.node.Node">Node</a></span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">variants</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="collections.abc.Sequence" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence">Sequence</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            Variant (kiroshi.experiments.variants.Variant)" href="../variants/#kiroshi.experiments.variants.Variant">Variant</a></span><span class="p">],</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">metrics</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="collections.abc.Sequence" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence">Sequence</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            Metric (kiroshi.metrics.Metric)" href="../../metrics/#kiroshi.metrics.Metric">Metric</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="kiroshi.metrics.DEFAULT_METRICS">DEFAULT_METRICS</span></span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">measures</span><span class="p">:</span> <span class="n"><span title="kiroshi.experiments.experiment.Measures">Measures</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">fields</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple">tuple</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"mask"</span><span class="p">,</span> <span class="s2">"reference"</span><span class="p">),</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">resolution</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Resolution (kiroshi.experiments.experiment.Resolution)" href="./#kiroshi.experiments.experiment.Resolution">Resolution</a></span> <span class="o">=</span> <span class="s2">"output"</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Runs every variant on every sample and scores <code>prediction</code> against <code>reference</code> with <code>metrics</code>.</p>
+<p><code>measures</code> adds columns computed from each output frame (for example <code>lambda f: {"area": f.meta["area"]}</code>).
+Samples are processed one at a time (in parallel with <code>executor</code>): each sample runs every variant with a
+cache of its own, so steps shared by several variants run once per sample and memory stays bounded by
+one sample's frames. Pass a <code>DiskCache</code> as <code>cache</code> to also reuse results between runs.</p>
+
+
+
+
+
+
+
+
+                  <details class="mkdocstrings-source">
+                    <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-44">44</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-45">45</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-46">46</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-47">47</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-48">48</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-49">49</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-50">50</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-51">51</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-52">52</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-53">53</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-54">54</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-55">55</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-56">56</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-57">57</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment--source--__codelineno-0-58">58</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-44" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-44"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-45" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-45"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-46" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-46"></a>    <span class="n">pipeline</span><span class="p">:</span> <span class="n">Node</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-47" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-47"></a>    <span class="n">variants</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Variant</span><span class="p">],</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-48" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-48"></a>    <span class="n">metrics</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Metric</span><span class="p">]</span> <span class="o">=</span> <span class="n">DEFAULT_METRICS</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-49" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-49"></a>    <span class="n">measures</span><span class="p">:</span> <span class="n">Measures</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-50" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-50"></a>    <span class="n">fields</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"mask"</span><span class="p">,</span> <span class="s2">"reference"</span><span class="p">),</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-51" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-51"></a>    <span class="n">resolution</span><span class="p">:</span> <span class="n">Resolution</span> <span class="o">=</span> <span class="s2">"output"</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-52" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-52"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-53" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-53"></a>    <span class="k">if</span> <span class="nb">len</span><span class="p">({</span><span class="n">variant</span><span class="o">.</span><span class="n">label</span> <span class="k">for</span> <span class="n">variant</span> <span class="ow">in</span> <span class="n">variants</span><span class="p">})</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">variants</span><span class="p">):</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-54" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-54"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"variant labels must be unique"</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-55" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-55"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">pipeline</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">variants</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">metrics</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">measures</span> <span class="o">=</span> <span class="n">pipeline</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">variants</span><span class="p">),</span> <span class="nb">list</span><span class="p">(</span><span class="n">metrics</span><span class="p">),</span> <span class="n">measures</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-56" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-56"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">prediction</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span> <span class="o">=</span> <span class="n">fields</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-57" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-57"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">resolution</span> <span class="o">=</span> <span class="n">resolution</span>
+<a id="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-58" name="kiroshi.experiments.experiment.Experiment--source--__codelineno-0-58"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">configured</span> <span class="o">=</span> <span class="p">[(</span><span class="n">variant</span><span class="p">,</span> <span class="n">variant</span><span class="o">.</span><span class="n">apply_to</span><span class="p">(</span><span class="n">pipeline</span><span class="p">))</span> <span class="k">for</span> <span class="n">variant</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">variants</span><span class="p">]</span>
+</code></pre></div></td></tr></table></div>
+                  </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.Experiment.run" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">run</span>
+
+
+<a href="#kiroshi.experiments.experiment.Experiment.run" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">run</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">dataset</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="collections.abc.Iterable" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable">Iterable</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            Sample (kiroshi.data.Sample)" href="../../data/#kiroshi.data.Sample">Sample</a></span><span class="p">],</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">executor</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Executor (kiroshi.exec.Executor)" href="../../exec/#kiroshi.exec.Executor">Executor</a></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">cache</span><span class="p">:</span> <span class="n"><span title="kiroshi.cache.Cache">Cache</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">progress</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#bool">bool</a></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-internal" title="            ResultTable (kiroshi.experiments.experiment.ResultTable)" href="./#kiroshi.experiments.experiment.ResultTable">ResultTable</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every variant on every sample. Each variant's wiring is checked first against the first sample.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-60">60</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-61">61</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-62">62</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-65">65</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-66">66</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-67">67</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-72">72</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-60" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-60"></a><span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-61" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-61"></a>    <span class="bp">self</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-62" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-62"></a>    <span class="n">dataset</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Sample</span><span class="p">],</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-63" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-63"></a>    <span class="n">executor</span><span class="p">:</span> <span class="n">Executor</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-64" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-64"></a>    <span class="n">cache</span><span class="p">:</span> <span class="n">Cache</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-65" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-65"></a>    <span class="n">progress</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-66" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-66"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ResultTable</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-67" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-67"></a><span class="w">    </span><span class="sd">"""Every variant on every sample. Each variant's wiring is checked first against the first sample."""</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-68" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-68"></a>    <span class="n">samples</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-69" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-69"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">samples</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-70" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-70"></a>    <span class="n">task</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">_evaluate_sample</span><span class="p">,</span> <span class="bp">self</span><span class="p">,</span> <span class="n">cache</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-71" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-71"></a>    <span class="n">on_done</span> <span class="o">=</span> <span class="n">progress_line</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">samples</span><span class="p">),</span> <span class="s2">"experiment"</span><span class="p">,</span> <span class="n">progress</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-72" name="kiroshi.experiments.experiment.Experiment.run--source--__codelineno-0-72"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_table</span><span class="p">((</span><span class="n">executor</span> <span class="ow">or</span> <span class="n">Serial</span><span class="p">())</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">task</span><span class="p">,</span> <span class="n">samples</span><span class="p">,</span> <span class="n">on_done</span><span class="p">))</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.Experiment.check" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">check</span>
+
+
+<a href="#kiroshi.experiments.experiment.Experiment.check" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">check</span><span class="p">(</span><span class="n">samples</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="collections.abc.Sequence" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence">Sequence</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            Sample (kiroshi.data.Sample)" href="../../data/#kiroshi.data.Sample">Sample</a></span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Raises <code>WiringError</code> if a variant reads a field that nothing writes (with its flags).</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-80">80</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-81">81</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-82">82</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-83">83</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-80" name="kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-80"></a><span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">samples</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Sample</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-81" name="kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-81"></a><span class="w">    </span><span class="sd">"""Raises `WiringError` if a variant reads a field that nothing writes (with its flags)."""</span>
+<a id="kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-82" name="kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-82"></a>    <span class="k">for</span> <span class="n">variant</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">configured</span> <span class="k">if</span> <span class="n">samples</span> <span class="k">else</span> <span class="p">[]:</span>
+<a id="kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-83" name="kiroshi.experiments.experiment.Experiment.check--source--__codelineno-0-83"></a>        <span class="n">check</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">samples</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">frame</span><span class="p">,</span> <span class="n">variant</span><span class="o">.</span><span class="n">flags</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.Experiment.evaluate" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">evaluate</span>
+
+
+<a href="#kiroshi.experiments.experiment.Experiment.evaluate" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">evaluate</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">sample</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Sample (kiroshi.data.Sample)" href="../../data/#kiroshi.data.Sample">Sample</a></span><span class="p">,</span> <span class="n">cache</span><span class="p">:</span> <span class="n"><span title="kiroshi.cache.Cache">Cache</span></span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#list">list</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" title="typing.Any" href="https://docs.python.org/3/library/typing.html#typing.Any">Any</a></span><span class="p">]]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>One row per variant for one sample.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-85">85</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-86">86</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-87">87</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-88">88</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-89">89</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-90">90</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-91">91</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-92">92</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-93">93</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-94">94</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-95">95</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-85" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-85"></a><span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sample</span><span class="p">:</span> <span class="n">Sample</span><span class="p">,</span> <span class="n">cache</span><span class="p">:</span> <span class="n">Cache</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-86" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-86"></a><span class="w">    </span><span class="sd">"""One row per variant for one sample."""</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-87" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-87"></a>    <span class="n">rows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-88" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-88"></a>    <span class="k">for</span> <span class="n">variant</span><span class="p">,</span> <span class="n">node</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">configured</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-89" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-89"></a>        <span class="k">with</span> <span class="n">context</span><span class="p">(</span><span class="n">flags</span><span class="o">=</span><span class="n">variant</span><span class="o">.</span><span class="n">flags</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="n">cache</span><span class="p">):</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-90" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-90"></a>            <span class="n">frame</span> <span class="o">=</span> <span class="n">execute</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">sample</span><span class="o">.</span><span class="n">frame</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-91" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-91"></a>        <span class="n">original</span> <span class="o">=</span> <span class="n">sample</span><span class="o">.</span><span class="n">frame</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">resolution</span> <span class="o">==</span> <span class="s2">"input"</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-92" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-92"></a>        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-93" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-93"></a>            <span class="p">{</span><span class="n">VARIANT</span><span class="p">:</span> <span class="n">variant</span><span class="o">.</span><span class="n">label</span><span class="p">,</span> <span class="n">SAMPLE</span><span class="p">:</span> <span class="n">sample</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="o">**</span><span class="n">variant</span><span class="o">.</span><span class="n">columns</span><span class="p">(),</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_scores</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">original</span><span class="p">)}</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-94" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-94"></a>        <span class="p">)</span>
+<a id="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-95" name="kiroshi.experiments.experiment.Experiment.evaluate--source--__codelineno-0-95"></a>    <span class="k">return</span> <span class="n">rows</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="kiroshi.experiments.experiment.ResultTable" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">ResultTable</span>
+
+
+<a href="#kiroshi.experiments.experiment.ResultTable" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ResultTable</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="n"><span title="pandas.DataFrame">DataFrame</span></span><span class="p">,</span> <span class="n">metrics</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" title="collections.abc.Sequence" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence">Sequence</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">])</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>One row per (variant, sample). Comparisons are paired by sample.</p>
+
+
+
+
+
+
+
+
+                  <details class="mkdocstrings-source">
+                    <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+                    <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable--source--__codelineno-0-122">122</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable--source--__codelineno-0-123">123</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.ResultTable--source--__codelineno-0-122" name="kiroshi.experiments.experiment.ResultTable--source--__codelineno-0-122"></a><span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">,</span> <span class="n">metrics</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.ResultTable--source--__codelineno-0-123" name="kiroshi.experiments.experiment.ResultTable--source--__codelineno-0-123"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">metrics</span> <span class="o">=</span> <span class="n">data</span><span class="p">,</span> <span class="nb">list</span><span class="p">(</span><span class="n">metrics</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+                  </details>
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+
+
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.ResultTable.values" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">values</span>
+
+
+<a href="#kiroshi.experiments.experiment.ResultTable.values" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">values</span><span class="p">(</span><span class="n">variant</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="pandas.Series">Series</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p><code>metric</code> per sample for one variant, indexed by sample.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-129">129</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-130">130</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-131">131</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-132">132</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-133">133</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-134">134</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-129" name="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-129"></a><span class="k">def</span><span class="w"> </span><span class="nf">values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">variant</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-130" name="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-130"></a><span class="w">    </span><span class="sd">"""`metric` per sample for one variant, indexed by sample."""</span>
+<a id="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-131" name="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-131"></a>    <span class="n">rows</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="p">[</span><span class="n">VARIANT</span><span class="p">]</span> <span class="o">==</span> <span class="n">variant</span><span class="p">]</span>
+<a id="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-132" name="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-132"></a>    <span class="k">if</span> <span class="n">rows</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-133" name="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-133"></a>        <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"no variant </span><span class="si">{</span><span class="n">variant</span><span class="si">!r}</span><span class="s2">; variants: </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">variants</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-134" name="kiroshi.experiments.experiment.ResultTable.values--source--__codelineno-0-134"></a>    <span class="k">return</span> <span class="n">rows</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="n">SAMPLE</span><span class="p">)[</span><span class="n">metric</span><span class="p">]</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.ResultTable.means" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">means</span>
+
+
+<a href="#kiroshi.experiments.experiment.ResultTable.means" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">means</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n"><span title="pandas.DataFrame">DataFrame</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Mean of every metric, one row per variant (in run order).</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.means--source--__codelineno-0-136">136</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.means--source--__codelineno-0-137">137</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.means--source--__codelineno-0-138">138</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.ResultTable.means--source--__codelineno-0-136" name="kiroshi.experiments.experiment.ResultTable.means--source--__codelineno-0-136"></a><span class="k">def</span><span class="w"> </span><span class="nf">means</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.ResultTable.means--source--__codelineno-0-137" name="kiroshi.experiments.experiment.ResultTable.means--source--__codelineno-0-137"></a><span class="w">    </span><span class="sd">"""Mean of every metric, one row per variant (in run order)."""</span>
+<a id="kiroshi.experiments.experiment.ResultTable.means--source--__codelineno-0-138" name="kiroshi.experiments.experiment.ResultTable.means--source--__codelineno-0-138"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">groupby</span><span class="p">(</span><span class="n">VARIANT</span><span class="p">,</span> <span class="n">sort</span><span class="o">=</span><span class="kc">False</span><span class="p">)[</span><span class="bp">self</span><span class="o">.</span><span class="n">metrics</span><span class="p">]</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.ResultTable.summary" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">summary</span>
+
+
+<a href="#kiroshi.experiments.experiment.ResultTable.summary" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">summary</span><span class="p">(</span><span class="n">metric</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">=</span> <span class="s1">'dice'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="pandas.DataFrame">DataFrame</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Mean, standard deviation, median and 95% bootstrap interval of <code>metric</code> per variant.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.summary--source--__codelineno-0-140">140</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.summary--source--__codelineno-0-141">141</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.summary--source--__codelineno-0-142">142</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.ResultTable.summary--source--__codelineno-0-140" name="kiroshi.experiments.experiment.ResultTable.summary--source--__codelineno-0-140"></a><span class="k">def</span><span class="w"> </span><span class="nf">summary</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"dice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.ResultTable.summary--source--__codelineno-0-141" name="kiroshi.experiments.experiment.ResultTable.summary--source--__codelineno-0-141"></a><span class="w">    </span><span class="sd">"""Mean, standard deviation, median and 95% bootstrap interval of `metric` per variant."""</span>
+<a id="kiroshi.experiments.experiment.ResultTable.summary--source--__codelineno-0-142" name="kiroshi.experiments.experiment.ResultTable.summary--source--__codelineno-0-142"></a>    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_summary_row</span><span class="p">(</span><span class="n">variant</span><span class="p">,</span> <span class="n">metric</span><span class="p">)</span> <span class="k">for</span> <span class="n">variant</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">variants</span><span class="p">])</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="n">VARIANT</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.ResultTable.compare" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">compare</span>
+
+
+<a href="#kiroshi.experiments.experiment.ResultTable.compare" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">compare</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">a</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">=</span> <span class="s2">"dice"</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/functions.html#float">float</a></span><span class="p">]</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Paired difference <code>a - b</code>: mean, bootstrap interval, Wilcoxon p, rank-biserial r and win counts.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-157">157</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-158">158</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-159">159</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-160">160</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-161">161</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-162">162</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-163">163</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-164">164</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-165">165</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-166">166</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-167">167</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-168">168</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-169">169</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-170">170</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-157" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-157"></a><span class="k">def</span><span class="w"> </span><span class="nf">compare</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">a</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">b</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"dice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">float</span><span class="p">]:</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-158" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-158"></a><span class="w">    </span><span class="sd">"""Paired difference `a - b`: mean, bootstrap interval, Wilcoxon p, rank-biserial r and win counts."""</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-159" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-159"></a>    <span class="n">first</span><span class="p">,</span> <span class="n">second</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">metric</span><span class="p">)</span><span class="o">.</span><span class="n">align</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="n">b</span><span class="p">,</span> <span class="n">metric</span><span class="p">),</span> <span class="n">join</span><span class="o">=</span><span class="s2">"inner"</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-160" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-160"></a>    <span class="n">differences</span> <span class="o">=</span> <span class="p">(</span><span class="n">first</span> <span class="o">-</span> <span class="n">second</span><span class="p">)</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-161" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-161"></a>    <span class="n">low</span><span class="p">,</span> <span class="n">high</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">bootstrap_ci</span><span class="p">(</span><span class="n">differences</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-162" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-162"></a>    <span class="k">return</span> <span class="p">{</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-163" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-163"></a>        <span class="s2">"difference"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">differences</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-164" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-164"></a>        <span class="s2">"ci_low"</span><span class="p">:</span> <span class="n">low</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-165" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-165"></a>        <span class="s2">"ci_high"</span><span class="p">:</span> <span class="n">high</span><span class="p">,</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-166" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-166"></a>        <span class="s2">"p"</span><span class="p">:</span> <span class="n">stats</span><span class="o">.</span><span class="n">wilcoxon</span><span class="p">(</span><span class="n">differences</span><span class="p">),</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-167" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-167"></a>        <span class="s2">"effect"</span><span class="p">:</span> <span class="n">stats</span><span class="o">.</span><span class="n">rank_biserial</span><span class="p">(</span><span class="n">differences</span><span class="p">),</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-168" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-168"></a>        <span class="s2">"better"</span><span class="p">:</span> <span class="nb">int</span><span class="p">((</span><span class="n">differences</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-169" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-169"></a>        <span class="s2">"worse"</span><span class="p">:</span> <span class="nb">int</span><span class="p">((</span><span class="n">differences</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()),</span>
+<a id="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-170" name="kiroshi.experiments.experiment.ResultTable.compare--source--__codelineno-0-170"></a>    <span class="p">}</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.ResultTable.against" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">against</span>
+
+
+<a href="#kiroshi.experiments.experiment.ResultTable.against" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">against</span><span class="p">(</span><span class="n">reference</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">=</span> <span class="s1">'dice'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="pandas.DataFrame">DataFrame</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Every other variant compared with <code>reference</code>, with Holm-adjusted p-values.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-172">172</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-173">173</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-174">174</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-175">175</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-176">176</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-177">177</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-178">178</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-179">179</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-172" name="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-172"></a><span class="k">def</span><span class="w"> </span><span class="nf">against</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">reference</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"dice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-173" name="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-173"></a><span class="w">    </span><span class="sd">"""Every other variant compared with `reference`, with Holm-adjusted p-values."""</span>
+<a id="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-174" name="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-174"></a>    <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">variant</span> <span class="k">for</span> <span class="n">variant</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">variants</span> <span class="k">if</span> <span class="n">variant</span> <span class="o">!=</span> <span class="n">reference</span><span class="p">]</span>
+<a id="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-175" name="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-175"></a>    <span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span>
+<a id="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-176" name="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-176"></a>        <span class="p">[{</span><span class="n">VARIANT</span><span class="p">:</span> <span class="n">other</span><span class="p">,</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">compare</span><span class="p">(</span><span class="n">other</span><span class="p">,</span> <span class="n">reference</span><span class="p">,</span> <span class="n">metric</span><span class="p">)}</span> <span class="k">for</span> <span class="n">other</span> <span class="ow">in</span> <span class="n">others</span><span class="p">]</span>
+<a id="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-177" name="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-177"></a>    <span class="p">)</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="n">VARIANT</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-178" name="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-178"></a>    <span class="n">table</span><span class="p">[</span><span class="s2">"p_holm"</span><span class="p">]</span> <span class="o">=</span> <span class="n">stats</span><span class="o">.</span><span class="n">holm</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="s2">"p"</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">))</span>
+<a id="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-179" name="kiroshi.experiments.experiment.ResultTable.against--source--__codelineno-0-179"></a>    <span class="k">return</span> <span class="n">table</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.ResultTable.ranking" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">ranking</span>
+
+
+<a href="#kiroshi.experiments.experiment.ResultTable.ranking" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ranking</span><span class="p">(</span><span class="n">metric</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">=</span> <span class="s1">'dice'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="pandas.DataFrame">DataFrame</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Variants from best to worst mean <code>metric</code>.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.ranking--source--__codelineno-0-181">181</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.ranking--source--__codelineno-0-182">182</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.ranking--source--__codelineno-0-183">183</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.ResultTable.ranking--source--__codelineno-0-181" name="kiroshi.experiments.experiment.ResultTable.ranking--source--__codelineno-0-181"></a><span class="k">def</span><span class="w"> </span><span class="nf">ranking</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">metric</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"dice"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.ResultTable.ranking--source--__codelineno-0-182" name="kiroshi.experiments.experiment.ResultTable.ranking--source--__codelineno-0-182"></a><span class="w">    </span><span class="sd">"""Variants from best to worst mean `metric`."""</span>
+<a id="kiroshi.experiments.experiment.ResultTable.ranking--source--__codelineno-0-183" name="kiroshi.experiments.experiment.ResultTable.ranking--source--__codelineno-0-183"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">metric</span><span class="p">)</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="s2">"mean"</span><span class="p">,</span> <span class="n">ascending</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="kiroshi.experiments.experiment.ResultTable.save" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">save</span>
+
+
+<a href="#kiroshi.experiments.experiment.ResultTable.save" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">save</span><span class="p">(</span><span class="n">folder</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#str">str</a></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-external" title="pathlib.Path" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path">Path</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><a class="autorefs autorefs-external" title="pathlib.Path" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path">Path</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Writes <code>results.csv</code> (every row) and <code>means.csv</code>.</p>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/kiroshi/experiments/experiment.py</code></summary>
+              <div class="language-python highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-185">185</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-186">186</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-187">187</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-188">188</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-189">189</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-190">190</a></span>
+<span class="normal"><a href="#kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-191">191</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-185" name="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-185"></a><span class="k">def</span><span class="w"> </span><span class="nf">save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">folder</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+<a id="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-186" name="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-186"></a><span class="w">    </span><span class="sd">"""Writes `results.csv` (every row) and `means.csv`."""</span>
+<a id="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-187" name="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-187"></a>    <span class="n">target</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">folder</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-188" name="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-188"></a>    <span class="n">target</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-189" name="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-189"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">target</span> <span class="o">/</span> <span class="s2">"results.csv"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-190" name="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-190"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">means</span><span class="p">()</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="n">target</span> <span class="o">/</span> <span class="s2">"means.csv"</span><span class="p">)</span>
+<a id="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-191" name="kiroshi.experiments.experiment.ResultTable.save--source--__codelineno-0-191"></a>    <span class="k">return</span> <span class="n">target</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../" class="md-footer__link md-footer__link--prev" aria-label="Previous: experiments">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7M19 12H5"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                experiments
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../stats/" class="md-footer__link md-footer__link--next" aria-label="Next: &lt;code class=&quot;doc-symbol doc-symbol-nav doc-symbol-module&quot;&gt;&lt;&#x2f;code&gt;stats">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                <code class="doc-symbol doc-symbol-nav doc-symbol-module"></code>stats
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      MIT License &copy; 2026 Gustavo Ventino
+    </div>
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"../../../..","features":["content.code.copy","content.action.edit","navigation.instant","navigation.tabs","navigation.sections","navigation.top","navigation.footer","search.highlight","toc.follow"],"redirect":null,"search":"../../../../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.ef37db6d.min.js"></script>
+      
+      
+    
+  </body>
+</html>
