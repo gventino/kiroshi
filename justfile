@@ -61,10 +61,35 @@ package:
     (cd "$work" && venv/bin/python -I -c 'import kiroshi, pathlib; root = pathlib.Path(kiroshi.__file__).parent; assert "site-packages" in str(root) and (root / "py.typed").exists(), root; print("wheel", kiroshi.__version__, "ok")')
     "$work/venv/bin/python" demo/classic_vision.py --output "$work/vision" > /dev/null
 
-# API reference in site/ (open site/index.html).
+# The documentation site in site/ (Zensical; strict: broken links and missing snippets fail).
 docs:
-    uv run --all-extras pdoc kiroshi -o site --no-search > /dev/null
+    uv run -q --group docs zensical build --clean --strict
     @echo "docs in site/"
+
+# The documentation with live reload, on http://localhost:8000.
+docs-serve:
+    uv run --group docs zensical serve --open
+
+# The documentation's figures and diagrams (docs/assets), made from a synthetic lesion.
+docs-figures:
+    uv run --all-extras python scripts/docs_figures.py
+
+# Publish site/ to the gh-pages branch, which GitHub Pages serves (Settings > Pages > Deploy from a branch).
+docs-deploy: docs
+    #!/usr/bin/env bash
+    set -euo pipefail
+    test -z "$(git status --porcelain)" || { echo "the working tree is not clean"; exit 1; }
+    remote=$(git remote get-url origin)
+    revision=$(git rev-parse --short HEAD)
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    cp -r site/. "$work"
+    touch "$work/.nojekyll"
+    git -C "$work" init -q -b gh-pages
+    git -C "$work" add -A
+    git -C "$work" commit -qm "docs: build of $revision"
+    git -C "$work" push -qf "$remote" gh-pages
+    echo "published the docs of $revision to gh-pages"
 
 fmt:
     uv run ruff format
@@ -76,7 +101,10 @@ release version:
     set -euo pipefail
     test -z "$(git status --porcelain)" || { echo "the working tree is not clean"; exit 1; }
     grep -q '^## \[{{version}}\]' CHANGELOG.md || { echo "CHANGELOG.md has no [{{version}}] section"; exit 1; }
-    : "${TESTPYPI_TOKEN:?set TESTPYPI_TOKEN}" "${PYPI_TOKEN:?set PYPI_TOKEN}"
+    # tokens from the environment, else from the keyring (scripts/store-pypi-tokens.sh)
+    TESTPYPI_TOKEN=${TESTPYPI_TOKEN:-$(secret-tool lookup service kiroshi-optics index testpypi || true)}
+    PYPI_TOKEN=${PYPI_TOKEN:-$(secret-tool lookup service kiroshi-optics index pypi || true)}
+    [ -n "$TESTPYPI_TOKEN" ] && [ -n "$PYPI_TOKEN" ] || { echo "no tokens: run scripts/store-pypi-tokens.sh"; exit 1; }
     uv version -q {{version}}
     just check
     rm -rf dist

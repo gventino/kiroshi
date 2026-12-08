@@ -1,6 +1,7 @@
 """kiroshi: opinionated, typed image processing on top of OpenCV, NumPy and matplotlib.
 
-.. include:: ../../docs/index.md
+Pipelines as state machines, feature flags, parallel blocks, tracing, caching and experiments.
+Imported as `import kiroshi as ko`; the guide is at https://gventino.github.io/kiroshi/.
 """
 
 from importlib.metadata import version

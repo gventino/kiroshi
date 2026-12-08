@@ -24,14 +24,14 @@ classifiers = [
 dependencies = [
     "numpy>=2.1",
     "opencv-python-headless>=4.10.0.84",
-    "matplotlib>=3.9",
+    "matplotlib>=3.10",
     "pydantic>=2.10",
     "pandas>=2.2.3",
 ]
 
 [project.urls]
 Homepage = "https://github.com/gventino/kiroshi"
-Documentation = "https://github.com/gventino/kiroshi/blob/master/docs/index.md"
+Documentation = "https://gventino.github.io/kiroshi/"
 Changelog = "https://github.com/gventino/kiroshi/blob/master/CHANGELOG.md"
 Issues = "https://github.com/gventino/kiroshi/issues"
 
@@ -50,7 +50,11 @@ dev = [
     "pyright>=1.1",
     "xenon>=0.9",
     "pandas-stubs>=3.1.2.261202",
-    "pdoc>=16.0.0",
+]
+docs = [
+    "mkdocs-api-autonav>=0.4.0",
+    "mkdocstrings-python>=2.0.11",
+    "zensical>=0.1.5",
 ]
 
 [build-system]
@@ -63,6 +67,7 @@ module-name = "kiroshi"
 [tool.ruff]
 line-length = 120
 target-version = "py313"
+extend-exclude = ["docs/demos.md"]  # its code blocks are includes of the demos (--8<--), not Python
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "N", "RUF", "C4", "PTH", "RET", "PL"]
@@ -72,7 +77,7 @@ ignore = ["PLR2004"]  # magic numbers in tests and small helpers are reviewed ca
 "tests/**" = ["PLR2004"]
 
 [tool.pyright]
-include = ["src", "tests", "demo"]
+include = ["src", "tests", "demo", "scripts"]
 pythonVersion = "3.13"
 typeCheckingMode = "strict"
 

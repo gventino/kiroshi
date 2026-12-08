@@ -8,6 +8,7 @@
   <img alt="complexity A" src="https://img.shields.io/badge/complexity-A-2EA44F">
   <img alt="local CI" src="https://img.shields.io/badge/CI-just%20check-8250DF">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-blue">
+  <a href="https://gventino.github.io/kiroshi/"><img alt="docs" src="https://img.shields.io/badge/docs-gventino.github.io%2Fkiroshi-526CFE"></a>
 </p>
 
 <p align="center">
@@ -151,7 +152,7 @@ same = ko.PipelineSpec.load("segment.yaml").build()
 ## Demos and docs
 
 The [demos](https://github.com/gventino/kiroshi/blob/master/demo/README.md) are complete, commented scripts. Together they use every major feature, and
-they double as tutorials ([docs/index.md](https://github.com/gventino/kiroshi/blob/master/docs/index.md) gives a reading order):
+they double as tutorials ([the documentation](https://gventino.github.io/kiroshi/demos/) gives a reading order):
 
 | Demo | Shows |
 | --- | --- |
@@ -162,7 +163,8 @@ they double as tutorials ([docs/index.md](https://github.com/gventino/kiroshi/bl
 | [`parameter_study.py`](https://github.com/gventino/kiroshi/blob/master/demo/parameter_study.py) | 28 variants in worker processes, statistics and a heatmap |
 | [`video_tracking.py`](https://github.com/gventino/kiroshi/blob/master/demo/video_tracking.py) | Video in and out, a disk cache and step timings from worker processes |
 
-`just docs` builds the API reference in `site/`. The design and the reasons behind it are in
+The documentation is at [gventino.github.io/kiroshi](https://gventino.github.io/kiroshi/): a getting-started page, a guide to
+each part, the demos and the API reference. The design and the reasons behind it are in
 [DESIGN.md](https://github.com/gventino/kiroshi/blob/master/DESIGN.md). GPU support is planned but not implemented (section 10 there).
 
 ## Development
@@ -174,7 +176,7 @@ project's own environment uses Python 3.15.
 uv sync --all-extras   # .venv with every optional dependency
 just check             # the whole CI, locally
 just fmt               # format and autofix
-just docs              # API reference in site/
+just docs-serve        # the documentation, with live reload
 ```
 
 There is no hosted CI: `just check` is the CI and runs before every commit.
@@ -188,7 +190,7 @@ There is no hosted CI: `just check` is the CI and runs before every commit.
 | Lowest versions | The tests on Python 3.13 with the oldest dependency versions allowed |
 | Smoke runs | The two demos that make their own data |
 | Package | `twine check` on the wheel and sdist, then the wheel installed in a clean environment and a demo run |
-| Docs | pdoc build |
+| Docs | Zensical build in strict mode; every Python example in the docs runs as a test |
 
 Releases go through `just release X.Y.Z` (TestPyPI, then PyPI); see
 [RELEASING.md](https://github.com/gventino/kiroshi/blob/master/RELEASING.md).

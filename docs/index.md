@@ -1,5 +1,24 @@
-Opinionated, typed image processing on top of OpenCV, NumPy, matplotlib and pandas: pipelines as state
-machines with feature flags, parallel blocks, tracing, caching and experiments.
+---
+hide:
+  - navigation
+---
+
+<p align="center">
+  <img alt="kiroshi" src="assets/logo.png" width="380">
+</p>
+
+<p align="center">
+  <b>Opinionated, typed image processing on top of OpenCV, NumPy, matplotlib and pandas.</b><br>
+  Pipelines as state machines, feature flags, parallel blocks, tracing, caching and experiments.
+</p>
+
+Everything you would do by gluing `cv2`, `numpy`, `matplotlib` and `pandas` together, behind one API with
+fixed conventions (RGB images, boolean masks, `(x, y)` coordinates), full type hints and pydantic-validated
+parameters.
+
+```bash
+pip install "kiroshi-optics[seaborn,stats,yaml,anim]"
+```
 
 ```python
 import kiroshi as ko
@@ -8,45 +27,66 @@ from kiroshi import ops
 segment = ko.Pipeline.linear(
     [
         ko.apply(ops.color.channel, name=ops.color.Channel.SATURATION).on("image", into="extras.s"),
-        ko.apply(ops.filters.gaussian, sigma=8).on("extras.s").with_flag("smooth"),
+        ko.apply(ops.filters.gaussian, sigma=2).on("extras.s").with_flag("smooth"),
         ko.apply(ops.threshold.otsu).on("extras.s", into="mask"),
+        ko.apply(ops.regions.fill_holes).on("mask"),
+        ko.apply(ops.contour.find).on("mask", into="contour"),
     ],
     name="segment",
 )
-result = ko.run(segment, ko.Frame(image=ko.io.read("lesion.jpg")), flags={"smooth": False})
+
+frame = ko.Frame(image=ko.io.read("lesion.jpg"))
+result = ko.run(segment, frame, flags={"smooth": False})  # switch a step off without touching code
 ```
 
-## Where things are
+## Why kiroshi
 
-| Module | What it holds |
+<div class="grid cards" markdown>
+
+-   **Pipelines you can see**
+
+    ---
+
+    Steps compose into linear pipelines, guarded state machines and parallel blocks, all nestable.
+    `ko.trace` records every step's input and output, and `ko.viz.trail` draws them in one figure.
+
+    [:octicons-arrow-right-24: Composition](guide/composition.md)
+
+-   **Experiments without glue code**
+
+    ---
+
+    Feature flags switch steps on and off by name. Ablations, grids and sensitivity studies run over a
+    dataset in parallel, with bootstrap intervals, Wilcoxon tests and Holm correction.
+
+    [:octicons-arrow-right-24: Experiments](guide/experiments.md)
+
+-   **Mistakes caught early**
+
+    ---
+
+    Parameters are validated by pydantic, frames are read-only, `ko.check` verifies the wiring before
+    anything runs, and a failing step says where it was and what it received.
+
+    [:octicons-arrow-right-24: Frames and steps](guide/frames-and-steps.md)
+
+-   **From notebook to batch**
+
+    ---
+
+    The same pipeline runs on one image, on a folder with worker processes and a disk cache, or from a
+    YAML file.
+
+    [:octicons-arrow-right-24: Batches and caching](guide/batches-and-caching.md)
+
+</div>
+
+## Where to go next
+
+| If you want to | Read |
 | --- | --- |
-| `kiroshi` (`ko`) | `Frame`, `@ko.step`, `ko.apply`, `Machine` / `Pipeline`, `Parallel`, `Flags`, `run`, `run_batch`, `trace`, `trace_batch`, `check`, `context` |
-| `kiroshi.ops` | typed pure functions by task: `color`, `filters`, `morph`, `threshold`, `regions`, `contour`, `geometry`, `edges`, `features`, `transforms`, `frequency`, `histogram`, `draw`, `inpaint` |
-| `kiroshi.io` | images, masks and videos; `ImageFolder`, `PairedFolder`, `Samples` |
-| `kiroshi.exec`, `kiroshi.cache` | `Serial` / `Thread` / `Process` executors; `MemoryCache`, `DiskCache` |
-| `kiroshi.experiments` | variants (`ablation`, `grid`, `sensitivity`, `product`), `Experiment`, `ResultTable` with statistics |
-| `kiroshi.metrics` | Dice, Jaccard, precision, recall, HD95, ... |
-| `kiroshi.tables` | pandas tables of results, traces, datasets and flags, and back to samples |
-| `kiroshi.viz` | images, overlays, trails, GIF/MP4 animations, data plots (matplotlib or seaborn backend) |
-| `kiroshi.spec` | pipelines and machines as YAML/JSON (`PipelineSpec`, `MachineSpec`, `ko.register*`) |
-| `kiroshi.errors` | `StepError` (where and with what input a step failed), `WiringError`, ... |
-
-## Tutorials
-
-The demos are the tutorials: each is one commented script, and together they use every major feature.
-Read them in this order (all in [`demo/`](https://github.com/gventino/kiroshi/tree/master/demo)):
-
-1. **`classic_vision.py`** (synthetic data): `ko.apply` over `ko.ops`, nested pipelines, a parallel block
-   with `namespaced` merge, `validate_frames` and declared `reads`/`writes` checked by `ko.check`.
-2. **`segment_lesions.py`**: a full segmentation pipeline with custom `@ko.step`s, feature flags, tracing
-   (`viz.trail`, `viz.animate`), a YAML spec, `ko.tables` and a "remove one step" ablation evaluated at the
-   original resolution.
-3. **`lesion_features.py`**: measures in a `strict` parallel block and their table (`ko.tables.of_results`).
-4. **`adaptive_segmentation.py`**: a `ko.Machine` with guarded transitions, built from YAML with registered
-   guards and functions; flags from the environment.
-5. **`parameter_study.py`**: experiments (ablation, grid, sensitivity, product) run in processes with a
-   progress line, `ResultTable` statistics and a heatmap of a two-parameter grid.
-6. **`video_tracking.py`** (synthetic data): videos, `last_wins` merge, `DiskCache` reused between runs and
-   step timings from `ko.trace_batch` / `ko.tables.step_times`.
-
-The design and its reasons are in [`DESIGN.md`](https://github.com/gventino/kiroshi/blob/master/DESIGN.md).
+| Install it and run a first pipeline | [Getting started](getting-started.md) |
+| Learn the pieces one by one | The [guide](guide/frames-and-steps.md), in order |
+| See complete programs | The [demos](demos.md), from a synthetic tour to the PDI skin lesion pipeline |
+| Look up a function | The [API reference](reference/kiroshi/index.md) |
+| Know why it is built this way | The [design](design.md) |

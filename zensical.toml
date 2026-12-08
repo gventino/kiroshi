@@ -1,0 +1,95 @@
+# Documentation site, built with Zensical: `just docs` (into site/) or `just docs-serve` (live preview).
+
+[project]
+site_name = "kiroshi"
+site_description = "Opinionated, typed image processing on top of OpenCV, NumPy, matplotlib and pandas."
+site_url = "https://gventino.github.io/kiroshi/"
+repo_url = "https://github.com/gventino/kiroshi"
+repo_name = "gventino/kiroshi"
+edit_uri = "edit/master/docs/"
+copyright = "MIT License &copy; 2026 Gustavo Ventino"
+nav = [
+    { "Home" = "index.md" },
+    { "Getting started" = "getting-started.md" },
+    { "Guide" = [
+        "guide/frames-and-steps.md",
+        "guide/composition.md",
+        "guide/flags-and-tracing.md",
+        "guide/batches-and-caching.md",
+        "guide/experiments.md",
+        "guide/specs.md",
+        "guide/viz-and-tables.md",
+    ] },
+    { "Demos" = "demos.md" },
+    { "Design" = "design.md" },
+    { "Changelog" = "changelog.md" },
+]
+
+[project.theme]
+logo = "assets/icon.png"
+favicon = "assets/icon.png"
+features = [
+    "content.code.copy",
+    "content.action.edit",
+    "navigation.instant",
+    "navigation.tabs",
+    "navigation.sections",
+    "navigation.top",
+    "navigation.footer",
+    "search.highlight",
+    "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "black"
+accent = "deep purple"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "black"
+accent = "deep purple"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
+pymdownx.superfences.custom_fences = [
+    { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+inventories = ["https://docs.python.org/3/objects.inv", "https://numpy.org/doc/stable/objects.inv"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
+show_root_heading = true
+show_source = true
+show_signature_annotations = true
+separate_signature = true
+signature_crossrefs = true
+members_order = "source"
+merge_init_into_class = true
+show_symbol_type_heading = true
+show_symbol_type_toc = true
+
+[project.plugins.api-autonav]
+modules = ["src/kiroshi"]
+nav_section_title = "API reference"
+exclude_private = true

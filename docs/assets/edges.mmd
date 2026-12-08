@@ -1,0 +1,10 @@
+stateDiagram-v2
+    state "to_gray" as s0
+    state "canny" as s1 {
+        state "loose" as s2
+        --
+        state "tight" as s3
+    }
+    [*] --> s0
+    s0 --> s1
+    s1 --> [*]
