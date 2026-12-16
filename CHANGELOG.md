@@ -24,6 +24,11 @@ the public API; every such change is listed under **Changed** or **Removed**.
 - `ops.morph.morphology(array, Operation.X, size)`: any morphological operation by name.
 - `just test-gpu` and `just bench` (`bench/gpu.py`, the CPU against GPU benchmark behind DESIGN.md).
 
+### Fixed
+
+- `ko.exec.Process` works on Windows: workers start with `spawn` where `forkserver` does not exist
+  (`ko.exec.START_METHOD`).
+
 ### Changed
 
 - Cache keys include the backend of the root frame's arrays, so CPU and GPU results never mix; existing

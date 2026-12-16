@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from multiprocessing import get_all_start_methods
 from pathlib import Path
 from typing import Any
 
@@ -154,3 +155,7 @@ def test_editing_a_function_changes_its_identity() -> None:
     before = ko.apply(namespace["f"]).fingerprint
     exec("def f(image):\n    return image + 2", namespace)
     assert before is not None and before != ko.apply(namespace["f"]).fingerprint
+
+
+def test_process_workers_start_with_a_method_this_platform_has() -> None:
+    assert ko.exec.START_METHOD in get_all_start_methods() and ko.exec.START_METHOD != "fork"

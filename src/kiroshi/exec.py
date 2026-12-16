@@ -3,8 +3,11 @@
 from collections.abc import Callable, Iterable
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from contextvars import copy_context
-from multiprocessing import get_context
+from multiprocessing import get_all_start_methods, get_context
 from typing import Protocol, runtime_checkable
+
+START_METHOD = "forkserver" if "forkserver" in get_all_start_methods() else "spawn"
+"""How `Process` starts its workers: never `fork`, which can deadlock a process that runs threads."""
 
 type Done = Callable[[], None] | None
 """Called once after each finished task (progress reporting)."""
@@ -53,6 +56,7 @@ class Process:
 
     Tasks and results are pickled, so nodes must be importable (no lambdas or nested functions), and
     run settings do not cross the process boundary: `ko.run_batch` passes flags and cache explicitly.
+    Workers start with `forkserver` where the platform has it (Linux, macOS) and `spawn` elsewhere (Windows).
     """
 
     def __init__(self, workers: int | None = None) -> None:
@@ -60,7 +64,7 @@ class Process:
 
     def map[T, R](self, fn: Callable[[T], R], items: Iterable[T], on_done: Done = None) -> list[R]:
         # forkserver on every Python (3.14 made it the Linux default): forking a threaded process can deadlock
-        with ProcessPoolExecutor(max_workers=self.workers, mp_context=get_context("forkserver")) as pool:
+        with ProcessPoolExecutor(max_workers=self.workers, mp_context=get_context(START_METHOD)) as pool:
             return _collect([pool.submit(fn, item) for item in items], on_done)
 
     def __repr__(self) -> str:
