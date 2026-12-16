@@ -8,7 +8,7 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from kiroshi import backend
+from kiroshi import backend as backends  # the module; `backend` is the setting below
 from kiroshi.backend import Transfer, recording
 from kiroshi.cache import Cache, fingerprint, key_of, remember, step_key
 from kiroshi.core.flags import Flags
@@ -48,7 +48,7 @@ class RunContext(BaseModel):
     executor: Executor = Field(default_factory=Serial)
     validate_frames: bool = False
     cache: Cache | None = None
-    backend: str = backend.NUMPY
+    backend: str = backends.NUMPY
 
 
 _DEFAULT_CONTEXT = RunContext()
@@ -96,12 +96,12 @@ def context(
 
 
 def _checked(name: str) -> str:
-    return backend.get(name).name
+    return backends.get(name).name
 
 
 def execute_root(node: Node, frame: Frame) -> Frame:
     """Runs `node` as a whole run: the frame moves to the context's backend once and the result comes back."""
-    return execute(node, frame.to(current().backend)).to(backend.NUMPY)
+    return execute(node, frame.to(current().backend)).to(backends.NUMPY)
 
 
 def execute(node: Node, frame: Frame, name: str | None = None) -> Frame:
@@ -140,7 +140,7 @@ def _timed(settings: RunContext, node: Node, frame: Frame, path: Path) -> Frame:
     with recording() as transfers:
         result = _compute(settings.cache, node, frame)
     if settings.observers:
-        backend.of(result.image).synchronize()
+        backends.of(result.image).synchronize()
     seconds = perf_counter() - start
     freeze(result)
     if settings.validate_frames:

@@ -6,6 +6,9 @@ execution (one kernel over a stack of images), which the library does not do yet
 transparent API (`cv2.UMat`). Run with `just bench`; results go to `bench/results/`.
 """
 
+# The OpenCL cases return OpenCV's results unconverted (cv2.UMat), which OpenCV types as unknown.
+# pyright: reportUnknownLambdaType=false
+
 import argparse
 import json
 import platform
@@ -18,7 +21,7 @@ from datetime import datetime
 from importlib import import_module
 from pathlib import Path
 from time import perf_counter
-from typing import Any
+from typing import Any, cast
 
 import cv2
 import numpy as np
@@ -284,7 +287,7 @@ def to_host(result: Any) -> np.ndarray:
     if isinstance(result, cv2.UMat):
         return result.get()
     if isinstance(result, list):
-        return np.stack([to_host(item) for item in result])
+        return np.stack([to_host(item) for item in cast(list[Any], result)])
     return np.asarray(ko.backend.to_host(result))
 
 
@@ -361,7 +364,7 @@ def transfers(budget: float) -> pd.DataFrame:
         "rgb u8 6MP": ((2000, 3000, 3), np.uint8),
         "rgb u8 32x1MP": ((32, 1024, 1024, 3), np.uint8),
     }
-    rows = []
+    rows: list[dict[str, Any]] = []
     for name, (shape, dtype) in shapes.items():
         array = np.ones(shape, dtype)
         on_device = cp.asarray(array)
@@ -451,7 +454,7 @@ def main() -> None:
     moved.to_csv(RESULTS / f"gpu-{stamp}-transfers.csv", index=False)
 
     cases = [case for case in CASES if args.only in case.name]
-    tables = []
+    tables: list[pd.DataFrame] = []
     for size in args.sizes:
         inputs = prepare(synthetic(*SIZES[size], seed=0)[None])
         tables.append(scenario(size, [single(case, inputs, args.budget) for case in cases]))

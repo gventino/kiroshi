@@ -131,7 +131,10 @@ _lock = RLock()
 
 
 def register(name: str, module: str, factory: Callable[[], Backend]) -> None:
-    """Adds a backend: `module` is the top-level module of its array type, `factory` builds it on first use."""
+    """Adds an array backend: `module` is the top-level module of its array type, `factory` builds it on first use.
+
+    Not to be confused with `ko.register`, which names steps and functions for pipeline specs.
+    """
     with _lock:
         _factories[name], _modules[module] = factory, name
         _instances.pop(name, None)
