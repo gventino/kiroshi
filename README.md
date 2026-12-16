@@ -174,7 +174,8 @@ they double as tutorials ([the documentation](https://kiroshi.gventino.com/demos
 
 The documentation is at [kiroshi.gventino.com](https://kiroshi.gventino.com/): a getting-started page, a guide to
 each part, the demos and the API reference. The design and the reasons behind it are in
-[DESIGN.md](https://github.com/gventino/kiroshi/blob/master/DESIGN.md). GPU support is planned but not implemented (section 10 there).
+[DESIGN.md](https://github.com/gventino/kiroshi/blob/master/DESIGN.md). Pipelines also run on an NVIDIA GPU with CuPy; the
+[GPU guide](https://kiroshi.gventino.com/guide/gpu/) shows when that pays off.
 
 ## Development
 

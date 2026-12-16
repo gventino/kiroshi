@@ -7,6 +7,10 @@ the public API; every such change is listed under **Changed** or **Removed**.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+Runs on an NVIDIA GPU, with CuPy.
+
 ### Added
 
 - GPU backend: `ko.run`, `ko.trace`, `ko.run_batch`, `ko.trace_batch`, `Experiment.run` and `ko.context`
@@ -37,8 +41,10 @@ the public API; every such change is listed under **Changed** or **Removed**.
 
 ### Changed
 
-- Cache keys include the backend of the root frame's arrays, so CPU and GPU results never mix; existing
-  disk caches stay valid for NumPy runs.
+- Cache keys include the backend of the root frame's arrays, so CPU and GPU results never mix.
+- The cache keys of `ops` steps changed, because every `ops` function that calls OpenCV is now wrapped by
+  the backend dispatch. A `DiskCache` filled by 0.1.0 misses once and refills; it never returns stale
+  results.
 
 ## [0.1.0] - 2026-12-08
 
@@ -67,5 +73,6 @@ The first public release.
 - Six demos, including the PDI skin lesion pipeline reproduced pixel for pixel.
 - Documentation site (Zensical): getting started, a guide to each part, the demos and the API reference.
 
-[Unreleased]: https://github.com/gventino/kiroshi/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/gventino/kiroshi/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/gventino/kiroshi/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/gventino/kiroshi/releases/tag/v0.1.0
