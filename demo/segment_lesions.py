@@ -234,7 +234,14 @@ def main() -> None:
     parser.add_argument(
         "--original-size", action="store_true", help="score the masks at the images' original size, not at 1024 px"
     )
+    parser.add_argument("--backend", default="numpy", help="where the pipelines run: numpy (CPU) or cupy (NVIDIA GPU)")
+    parser.add_argument("--profile", action="store_true", help="time every step on each available backend first")
     args = parser.parse_args()
+    with ko.context(backend=args.backend):
+        run(args)
+
+
+def run(args: argparse.Namespace) -> None:
 
     args.output.mkdir(parents=True, exist_ok=True)
     segmentation = pipeline()
@@ -245,6 +252,10 @@ def main() -> None:
     ko.check(segmentation, samples[0].frame)  # every step's inputs are written before it (also done by ko.run)
     print(ko.tables.of_dataset(samples).describe().loc[["min", "max"], ["height", "width"]].to_string())
 
+    if args.profile:
+        profile = ko.profile(segmentation, samples[0].frame)
+        profile.to_csv(args.output / "profile.csv")
+        print(profile.round(2).to_string())
     show_one(segmentation, samples[0], args.output)
     if args.save_masks:
         save_masks(segmentation, samples, args.output)
