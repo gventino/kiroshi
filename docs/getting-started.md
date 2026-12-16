@@ -26,6 +26,10 @@ The core needs only NumPy, OpenCV (headless), matplotlib, pydantic and pandas. T
 | `yaml` | PyYAML | pipeline specs in YAML (JSON needs nothing) |
 | `anim` | imageio | GIF and MP4 animations of traces |
 
+To run pipelines on an NVIDIA GPU, also install the [CuPy](https://cupy.dev) wheel for your CUDA version
+(`cupy-cuda12x` or `cupy-cuda13x`). It is not an extra because CuPy publishes one wheel per CUDA version;
+the [GPU guide](guide/gpu.md) has the details.
+
 ## A first pipeline
 
 A pipeline is a list of steps. `ko.apply` turns any function from `kiroshi.ops` (or your own) into a step;

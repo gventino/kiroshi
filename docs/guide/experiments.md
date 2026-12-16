@@ -62,6 +62,9 @@ table = experiment.run(samples, executor=ko.exec.Thread(), progress=True)
 - `resolution="input"` scores at the size of the original reference mask, for pipelines that resize.
 - `fields=("mask", "reference")` chooses which fields are compared.
 - Before running, each variant's wiring is checked against the first sample.
+- `backend="cupy"` runs the variants on the GPU (see [GPU](gpu.md)); the scores are always computed on the
+  host. Variants share a per-sample cache, and cache keys include the backend, so a GPU experiment never
+  reuses CPU results.
 
 ## Results
 

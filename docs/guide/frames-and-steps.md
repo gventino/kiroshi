@@ -33,6 +33,23 @@ assert not masked.image.flags.writeable  # writing into a frame's arrays fails
 The conventions are fixed so steps fit together: images are RGB (never BGR), masks are `bool`, points are
 `(x, y)`. `ko.io.read` and `ko.io.write` convert at the edges.
 
+### Where the arrays live
+
+A frame's arrays may live in host memory (NumPy, the default) or on an NVIDIA GPU (CuPy; see
+[GPU](gpu.md)). `frame.backend` names where the image lives, and `frame.to(name)` moves every array of the
+frame (fixed fields and extras) at once, returning the frame itself when nothing has to move:
+
+```python
+assert masked.backend == "numpy"
+assert masked.to("numpy") is masked
+on_gpu = masked.to("cupy") if "cupy" in ko.backend.available() else masked
+print(on_gpu.backend, on_gpu.describe())
+```
+
+`describe()` marks arrays that are not in host memory (`uint8 (160, 160) on cupy`). Only NumPy arrays can be
+made read-only: arrays on a GPU have no such flag, so the protection above applies to frames in host memory,
+which is where every run returns its result.
+
 ## Steps from functions: `ko.apply`
 
 Most steps are a function applied to some fields of the frame. `ko.apply(fn, **kwargs)` makes one; by

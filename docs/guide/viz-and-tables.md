@@ -60,6 +60,10 @@ with ko.viz.using("matplotlib"):
 
 `heatmap(data, x, y, value)` averages `value` over each `(x, y)` cell, which suits two-parameter grids.
 
+The image views take arrays and frames on any backend: arrays on a GPU are copied to the host before they are
+drawn, so traces of GPU runs go straight to `trail` and `animate`. `ko.io.write` and `ko.io.write_video` do
+the same.
+
 ## Tables
 
 `ko.tables` turns kiroshi objects into pandas DataFrames:
@@ -68,7 +72,7 @@ with ko.viz.using("matplotlib"):
 | --- | --- |
 | `of_results(samples, meta=None)` | Output sample, with its `meta` values |
 | `of_dataset(samples)` | Sample: size, channels, whether it has a reference, its extras and meta keys |
-| `of_trace(trace)` | Node a run went through: path, depth, seconds, skipped, fields written |
+| `of_trace(trace)` | Node a run went through: path, depth, seconds, skipped, fields written, CPU fallbacks (`transfers`) |
 | `step_times(traces)` | Step, over many traces: calls, total and mean seconds, share of the time |
 | `of_flags(node)` | Flag and node it switches |
 | `samples(table, image, reference)` | (the other way) Samples from a table of paths |

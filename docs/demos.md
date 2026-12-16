@@ -51,6 +51,12 @@ step" ablation.
 python demo/segment_lesions.py --images <ISIC images> --masks <ISIC ground truth> --limit 12
 ```
 
+`--backend cupy` runs everything on an NVIDIA GPU (see the [GPU guide](guide/gpu.md)) and `--profile` first writes
+`profile.csv`: every step's time on each available backend, with its CPU fallbacks. For this pipeline the
+table says to stay on the CPU: at 1024 px the images are small, and hair inpainting, the contour and the shape
+measures have no GPU version, so the frame goes back and forth (on an RTX 3060 against 12 CPU threads, about
+0.4x on synthetic lesions). Profiling is how to find that out before running a dataset.
+
 <details class="example" markdown>
 <summary>Source: <code>segment_lesions.py</code></summary>
 

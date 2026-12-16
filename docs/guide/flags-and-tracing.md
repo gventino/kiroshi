@@ -63,6 +63,17 @@ print(ko.tables.of_trace(trace))  # the same as a DataFrame
 
 `trace.leaves()` keeps only the steps (not the pipelines around them) and `trace.tree()` gives the nesting.
 
+On the GPU backend (see [GPU](gpu.md)), each event also lists in `event.transfers` the operations that had
+no GPU version and ran on the CPU inside that node, with the bytes they copied each way; a pipeline's event
+lists those of all its steps, and `trace.transfers()` lists every one of the run. On the NumPy backend they
+are always empty. Step times on the GPU are measured after waiting for the GPU at the end of each node, so
+they are the time of the work and not only of its launch.
+
+```python
+for transfer in trace.transfers():
+    print(transfer.operation, transfer.downloaded, transfer.uploaded)
+```
+
 ## Pictures of a run
 
 `ko.viz.trail` draws every step's output in one figure; for each step it shows the field that step wrote (an
@@ -95,11 +106,39 @@ class Slow:
 result = ko.run(segment, frame, observers=[Slow()])
 ```
 
+An observer that also defines `on_transfers(path, transfers)` receives each node's CPU fallbacks right before
+its `on_exit` (only when there were some); `ko.Trace` uses it to fill `event.transfers`. The method is
+optional, so existing observers keep working unchanged.
+
+```python
+class Fallbacks:
+    def __init__(self) -> None:
+        self.operations: list[str] = []
+
+    def on_enter(self, path, frame) -> None:
+        pass
+
+    def on_transfers(self, path, transfers) -> None:
+        self.operations += [transfer.operation for transfer in transfers]
+
+    def on_exit(self, path, frame, seconds) -> None:
+        pass
+
+    def on_skip(self, path, frame) -> None:
+        pass
+
+
+watcher = Fallbacks()
+ko.run(segment, frame, observers=[watcher])
+assert watcher.operations == []
+```
+
 ## Run settings
 
-`ko.context(...)` sets, for a block of code, the flags, observers, executor, cache and `validate_frames`
-(revalidate every step's output, slower but useful while writing new steps). Arguments to `ko.run` take
-precedence over the context.
+`ko.context(...)` sets, for a block of code, the flags, observers, executor, cache, `validate_frames`
+(revalidate every step's output, slower but useful while writing new steps) and `backend` (`"numpy"` or
+`"cupy"`, see [GPU](gpu.md)). Arguments to `ko.run` take precedence over the context. A backend that cannot
+run on this machine raises `BackendUnavailableError` when the block starts.
 
 ```python
 with ko.context(validate_frames=True, executor=ko.exec.Thread()):

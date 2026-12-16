@@ -20,7 +20,12 @@ the public API; every such change is listed under **Changed** or **Removed**.
   `TraceEvent.transfers`, `Trace.transfers()` and a `transfers` column in `ko.tables.of_trace`.
 - `ko.profile(node, frame)`: median time per step on each backend, with fallbacks and speedups.
 - `ko.backend`: `device_aware`, `implements` and `register` for your own GPU operations and backends;
-  `Frame.to(backend)` and `Frame.backend`.
+  `move`, `to_host`, `xp_of` and `available`.
+- `Frame.to(backend)` and `Frame.backend`; frames accept arrays of any registered backend, and
+  `describe()` marks arrays that are not in host memory.
+- Observers may define `on_transfers(path, transfers)` to receive each node's CPU fallbacks (the
+  `Observer` protocol itself is unchanged).
+- `ko.viz` views, `ko.io.write` and `ko.io.write_video` copy GPU arrays to the host before using them.
 - `ops.morph.morphology(array, Operation.X, size)`: any morphological operation by name.
 - `just test-gpu` and `just bench` (`bench/gpu.py`, the CPU against GPU benchmark behind DESIGN.md).
 

@@ -320,7 +320,7 @@ The realization arrows (`<|..`) are protocols, not inheritance: `FunctionStep`, 
 | `extras` | `Mapping[str, ndarray]` | intermediate arrays (channels, hair masks, distance maps...) |
 | `meta` | `Mapping[str, Any]` | scalars and small values (thresholds, measures, ids) |
 
-Validators check that `mask` and `reference` are boolean and share the image's height and width. Replacing `mask` drops the old `contour` unless a new one is given, so a stale contour never survives a new mask.
+Validators check that every field holds an array of a known backend (NumPy, or CuPy on a GPU, section 10), and that `mask` and `reference` are boolean and share the image's height and width. `frame.to(backend)` moves every array at once. Replacing `mask` drops the old `contour` unless a new one is given, so a stale contour never survives a new mask.
 
 ## 5. The API in use
 
@@ -487,7 +487,7 @@ steps:
 
 ## 8. Library wrapping
 
-- **`kiroshi.ops`:** one namespace per topic, always with the same type conventions (section 2). Every operation is a pure function (`ops.morph.closing(mask, 9)`). Any of them becomes a pipeline step with `ko.apply`, which also says which frame fields it reads and writes: `ko.apply(ops.threshold.otsu).on("extras.saturation", into="mask")`. Keyword names are checked against the function's signature when the step is built. A source ending in `?` (`"extras.valid?"`) is optional: when it is missing the function receives `None`.
+- **`kiroshi.ops`:** one namespace per topic, always with the same type conventions (section 2). Every operation is a pure function (`ops.morph.closing(mask, 9)`). Any of them becomes a pipeline step with `ko.apply`, which also says which frame fields it reads and writes: `ko.apply(ops.threshold.otsu).on("extras.saturation", into="mask")`. Keyword names are checked against the function's signature when the step is built. A source ending in `?` (`"extras.valid?"`) is optional: when it is missing the function receives `None`. Operations follow the backend of their inputs: the ones that call OpenCV dispatch to a GPU version or fall back to the CPU, the others take their array module from the data (section 10.3).
 - **`kiroshi.io`:** reading and writing, with the BGR <-> RGB and 0/255 <-> `bool` conversions in a single place.
 - **`kiroshi.metrics`:** segmentation metrics (Dice, Jaccard, pixel confusion matrix, HD95) as functions that satisfy the `Metric` protocol.
 - **`kiroshi.viz`:** the `Plotter` protocol separates what to draw from how to draw it. `ko.viz.use("seaborn" | "matplotlib")` switches the backend globally; `with ko.viz.using("seaborn"):` switches it for a block. The high-level views (`overlay`, `grid`, `trail`, `animate`) only talk to the `Plotter`. The default palette is colorblind-safe.
@@ -555,6 +555,8 @@ A whole pipeline (saturation, gaussian sigma 8, Otsu, fill holes, largest compon
 | CPU (12 threads for the batch) | 11.9 ms | 64.2 ms | 177 ms |
 | every step on the GPU | 2.1x | 3.6x (3.0x with the copies) | 0.87x one image at a time, 2.3x stacked |
 | fill holes and largest on the CPU | 1.2x | 1.0x | - |
+
+By image size (same pipeline, every step on the GPU, with the copies in parentheses): 0.25 MP 0.60x (0.54x), 1 MP 1.98x (1.88x), 6 MP 3.57x (3.07x), 12 MP 3.86x (3.13x). Below about 1 MP the GPU loses: each operation is a few kernel launches and a wait. `to_gray` and `sharpen` never win on their own (OpenCV's versions are memory-bound SIMD); they have GPU versions only so that a pipeline does not leave the device for them. The guide (`docs/guide/gpu.md`) has the full tables.
 
 What follows from it:
 
