@@ -51,6 +51,9 @@ dev = [
     "xenon>=0.9",
     "pandas-stubs>=3.1.2.261202",
 ]
+gpu = [
+    "cupy-cuda13x[ctk]>=14.2; python_version < '3.15' and sys_platform != 'darwin'",
+]
 docs = [
     "mkdocs-api-autonav>=0.4.0",
     "mkdocstrings-python>=2.0.11",
@@ -77,16 +80,17 @@ ignore = ["PLR2004"]  # magic numbers in tests and small helpers are reviewed ca
 "tests/**" = ["PLR2004"]
 
 [tool.pyright]
-include = ["src", "tests", "demo", "scripts"]
+include = ["src", "tests", "demo", "scripts", "bench"]
 pythonVersion = "3.13"
 typeCheckingMode = "strict"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers"]
+markers = ["gpu: needs CuPy and an NVIDIA GPU (`just test-gpu`); skipped elsewhere"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["kiroshi", "steps", "shapes", "segment_lesions"]
+known-first-party = ["kiroshi", "steps", "shapes", "fakes", "segment_lesions"]
 
 [tool.ruff.lint.pylint]
 max-args = 7  # keyword-only options of the batch entry points (node, samples, flags, executor, cache, progress)

@@ -30,6 +30,7 @@ Each demo is a single script. Together they use every major feature of kiroshi a
 | `ko.viz.heatmap`, plot titles | | | | x | | |
 | `ko.io`: images / video, `ImageFolder`, `PairedFolder`, `Samples` | x | x | x | x | images, ImageFolder | video, Samples |
 | `ko.context(validate_frames=True)` | | | | | x | |
+| GPU backend (`ko.context(backend=)`), `ko.profile` | x (`--backend`, `--profile`) | | | | | |
 | `ops`: color, filters, morph, threshold, regions, contour, geometry | x | x | x | x | x | x |
 | `ops`: edges, features, transforms, frequency, histogram, draw, inpaint | inpaint, draw | | histogram | | all but inpaint | draw |
 

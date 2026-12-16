@@ -1,4 +1,4 @@
-"""Run settings and the single place where a node is executed (flags, observers, timing, validation)."""
+"""Run settings and the single place where a node is executed (flags, observers, timing, validation, backend)."""
 
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager
@@ -8,6 +8,8 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from kiroshi import backend as backends  # the module; `backend` is the setting below
+from kiroshi.backend import Transfer, recording
 from kiroshi.cache import Cache, fingerprint, key_of, remember, step_key
 from kiroshi.core.flags import Flags
 from kiroshi.core.frame import Frame, freeze
@@ -29,8 +31,15 @@ class Observer(Protocol):
     def on_skip(self, path: Path, frame: Frame) -> None: ...
 
 
+@runtime_checkable
+class TransferObserver(Protocol):
+    """An observer that also wants the host fallbacks of each node (called before its `on_exit`)."""
+
+    def on_transfers(self, path: Path, transfers: tuple[Transfer, ...]) -> None: ...
+
+
 class RunContext(BaseModel):
-    """Settings of a run: flags, observers, executor for parallel branches, and output validation."""
+    """Settings of a run: flags, observers, executor for parallel branches, output validation and backend."""
 
     model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
 
@@ -39,6 +48,7 @@ class RunContext(BaseModel):
     executor: Executor = Field(default_factory=Serial)
     validate_frames: bool = False
     cache: Cache | None = None
+    backend: str = backends.NUMPY
 
 
 _DEFAULT_CONTEXT = RunContext()
@@ -62,8 +72,13 @@ def context(
     executor: Executor | None = None,
     validate_frames: bool | None = None,
     cache: Cache | None = None,
+    backend: str | None = None,
 ) -> Generator[RunContext]:
-    """Applies run settings to everything executed inside the block. Observers add to the enclosing ones."""
+    """Applies run settings to everything executed inside the block. Observers add to the enclosing ones.
+
+    `backend` (`"numpy"` or `"cupy"`) is where runs keep their frames; `BackendUnavailableError` is raised
+    right away if it cannot run on this machine.
+    """
     base = current()
     settings = RunContext(
         flags=base.flags.merged(flags),
@@ -71,12 +86,22 @@ def context(
         executor=executor if executor is not None else base.executor,
         validate_frames=base.validate_frames if validate_frames is None else validate_frames,
         cache=cache if cache is not None else base.cache,
+        backend=_checked(backend) if backend is not None else base.backend,
     )
     token = _context.set(settings)
     try:
         yield settings
     finally:
         _context.reset(token)
+
+
+def _checked(name: str) -> str:
+    return backends.get(name).name
+
+
+def execute_root(node: Node, frame: Frame) -> Frame:
+    """Runs `node` as a whole run: the frame moves to the context's backend once and the result comes back."""
+    return execute(node, frame.to(current().backend)).to(backends.NUMPY)
 
 
 def execute(node: Node, frame: Frame, name: str | None = None) -> Frame:
@@ -112,14 +137,23 @@ def _timed(settings: RunContext, node: Node, frame: Frame, path: Path) -> Frame:
     for observer in settings.observers:
         observer.on_enter(path, frame)
     start = perf_counter()
-    result = _compute(settings.cache, node, frame)
+    with recording() as transfers:
+        result = _compute(settings.cache, node, frame)
+    if settings.observers:
+        backends.of(result.image).synchronize()
     seconds = perf_counter() - start
     freeze(result)
     if settings.validate_frames:
         result = result.validated()
-    for observer in settings.observers:
-        observer.on_exit(path, result, seconds)
+    _notify_exit(settings, path, result, seconds, tuple(transfers))
     return result
+
+
+def _notify_exit(settings: RunContext, path: Path, frame: Frame, seconds: float, moved: tuple[Transfer, ...]) -> None:
+    for observer in settings.observers:
+        if moved and isinstance(observer, TransferObserver):
+            observer.on_transfers(path, moved)
+        observer.on_exit(path, frame, seconds)
 
 
 def _compute(cache: Cache | None, node: Node, frame: Frame) -> Frame:

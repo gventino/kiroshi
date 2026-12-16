@@ -15,7 +15,7 @@ from kiroshi.cache import Cache, MemoryCache
 from kiroshi.core.apply import read_field
 from kiroshi.core.frame import Frame
 from kiroshi.core.node import Node
-from kiroshi.core.runtime import context, execute
+from kiroshi.core.runtime import context, current, execute_root
 from kiroshi.core.wiring import check
 from kiroshi.data import Sample
 from kiroshi.exec import Executor, Serial
@@ -63,11 +63,16 @@ class Experiment:
         executor: Executor | None = None,
         cache: Cache | None = None,
         progress: bool = False,
+        backend: str | None = None,
     ) -> ResultTable:
-        """Every variant on every sample. Each variant's wiring is checked first against the first sample."""
+        """Every variant on every sample. Each variant's wiring is checked first against the first sample.
+
+        `backend` (default: the enclosing context's) is where the pipelines run; scores are computed on the host.
+        """
         samples = list(dataset)
         self.check(samples)
-        task = partial(_evaluate_sample, self, cache)
+        with context(backend=backend):
+            task = partial(_evaluate_sample, self, cache, current().backend)
         on_done = progress_line(len(samples), "experiment", progress)
         return self._table((executor or Serial()).map(task, samples, on_done))
 
@@ -87,7 +92,7 @@ class Experiment:
         rows: list[dict[str, Any]] = []
         for variant, node in self.configured:
             with context(flags=variant.flags, cache=cache):
-                frame = execute(node, sample.frame)
+                frame = execute_root(node, sample.frame)
             original = sample.frame if self.resolution == "input" else None
             rows.append(
                 {VARIANT: variant.label, SAMPLE: sample.id, **variant.columns(), **self._scores(frame, original)}
@@ -111,9 +116,10 @@ def _sized(prediction: Mask, reference: Mask) -> Mask:
     return prediction if prediction.shape[:2] == (height, width) else ops.geometry.resize(prediction, (width, height))
 
 
-def _evaluate_sample(experiment: Experiment, cache: Cache | None, sample: Sample) -> list[dict[str, Any]]:
+def _evaluate_sample(experiment: Experiment, cache: Cache | None, backend: str, sample: Sample) -> list[dict[str, Any]]:
     """Module-level so that it pickles for `ko.exec.Process`; the default cache lives only for this sample."""
-    return experiment.evaluate(sample, cache if cache is not None else MemoryCache(max_bytes=None))
+    with context(backend=backend):
+        return experiment.evaluate(sample, cache if cache is not None else MemoryCache(max_bytes=None))
 
 
 class ResultTable:

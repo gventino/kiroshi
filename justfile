@@ -18,6 +18,14 @@ complexity:
 test:
     uv run --all-extras pytest
 
+# The GPU tests on Python 3.14 with CuPy (needs an NVIDIA GPU, so not part of check).
+test-gpu:
+    UV_PROJECT_ENVIRONMENT=.venv-gpu uv run -q --python 3.14 --all-extras --group gpu pytest -q -p no:cacheprovider -m gpu
+
+# The CPU and GPU benchmark behind DESIGN.md section 10 (needs an NVIDIA GPU): `just bench --sizes 1mp`.
+bench *args:
+    UV_PROJECT_ENVIRONMENT=.venv-gpu uv run -q --python 3.14 --all-extras --group gpu python bench/gpu.py {{args}}
+
 # The test suite on the older supported Pythons, each in its own environment (.venv-3.13, ...).
 matrix:
     #!/usr/bin/env bash

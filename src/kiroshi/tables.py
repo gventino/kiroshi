@@ -31,7 +31,8 @@ def _meta_keys(items: Sequence[Sample]) -> list[str]:
 
 
 def of_trace(trace: Trace) -> pd.DataFrame:
-    """One row per executed node: path, depth, seconds, skipped, and the fields each plain step wrote."""
+    """One row per executed node: path, depth, seconds, skipped, the fields each plain step wrote, and how many
+    operations fell back to the CPU in it (`transfers`, always 0 on the NumPy backend)."""
     return pd.DataFrame([_event_row(event) for event in trace.flat()])
 
 
@@ -45,6 +46,7 @@ def _event_row(event: TraceEvent) -> dict[str, Any]:
         "skipped": event.skipped,
         "step": not event.children,
         "writes": written,
+        "transfers": len(event.transfers),
     }
 
 

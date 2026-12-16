@@ -19,12 +19,13 @@ import kiroshi as ko
 - Run the same pipeline on one image, on a batch in parallel, or over an experiment grid.
 - One operations API on top of OpenCV, NumPy and scikit-image, with fixed conventions (color order, dtypes, masks).
 - Pick the plotting backend: matplotlib or seaborn.
+- Run the same pipeline on an NVIDIA GPU when it pays off, with the choice left to the user and measured per step (section 10).
 
 **Non-goals (for now)**
 
 - Reimplementing algorithms that OpenCV and scikit-image already provide.
 - Distributed orchestration (Prefect, Airflow). The target is one machine with many cores.
-- GPU: planned and documented (section 10), not implemented. The design keeps the door open: `ops` are pure array-in/array-out functions and `core` never computes on pixels.
+- Choosing between the CPU and the GPU automatically (section 10 explains why).
 - Neural networks.
 
 ## 2. Principles
@@ -84,7 +85,9 @@ src/kiroshi/
 │   ├── plotter.py       Plotter protocol; MatplotlibPlotter, SeabornPlotter; use()
 │   ├── views.py         overlay, image grid, trace trail
 │   └── animate.py       Trace -> GIF/MP4
-└── backend.py           (planned, section 10) Backend: NumPy, CuPy, OpenCV T-API
+├── backend.py           Backend protocol, NumPy and CuPy backends, moving arrays, ops dispatch (device_aware, implements), transfers
+├── profiling.py         ko.profile: each step's time on each backend, with its fallbacks to the CPU
+└── ops/_cupy/           GPU implementations of ops, registered when the CuPy backend is created
 ```
 
 ## 4. Entities
@@ -260,9 +263,12 @@ classDiagram
 
     class Backend {
         <<Protocol>>
+        +name: str
+        +module: str
         +xp: module
         +to_device(array)
         +to_host(array)
+        +synchronize()
     }
 
     Node <|.. FunctionStep
@@ -515,35 +521,90 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 
 ## 9. Execution and reproducibility
 
-- `RunContext` carries flags, observers, cache and executor; it is passed explicitly or set with `with ko.context(...)`.
+- `RunContext` carries flags, observers, cache, executor and backend; it is passed explicitly or set with `with ko.context(...)`.
 - Every batch run can write `environment.json` (package versions, seed, flags, pipeline spec).
 - Cache keys are chained: the root frame is hashed once, and each step's output key is derived from its input key and the step's fingerprint (function and parameters), so arrays are never re-hashed. Only plain steps are cached, and steps built from lambdas or nested functions are skipped because their names do not identify them. `MemoryCache` is per process; `DiskCache` is shared between processes and runs.
 - `ko.exec.Process` pickles tasks: nodes must be importable (no lambdas), and `ko.run_batch` passes flags and cache to each task explicitly.
 
-## 10. GPU (planned, not implemented)
+## 10. GPU
 
-**Status:** documented only. There is no NVIDIA GPU available to test on, and GPU code that is never run breaks silently, so nothing ships until it can run in tests. The `Backend` and its implementations in the diagram of section 4 are this plan, not existing code.
+**Status:** implemented for NVIDIA GPUs through CuPy (`ko.backend`), tested on an RTX 3060 (`just test-gpu`) and measured with `bench/gpu.py` (`just bench`). The numbers below come from that machine: RTX 3060 12 GB, Intel i5-12400 (12 threads), CUDA 13, CuPy 14.2, OpenCV 5.1, synthetic lesion images.
 
-**Why the current design does not need to change:**
+### 10.1. Evidence
 
-- `ops` are pure functions (arrays in, arrays out) behind one module per task, so each can get a second implementation without touching its callers.
-- `core` (machines, flags, tracing, merge) never computes on pixels. Only three places touch array contents and would need a device-aware path: `Frame` validation (dtype and shape only, already device-agnostic), the cache's content hash (`tobytes`, which needs the array on the host) and `io`/`viz` (which need host arrays anyway).
+Moving data is the dominant cost. From ordinary (pageable) host memory the GPU uploads at about 9 GB/s and downloads at about 4.5 GB/s: an RGB image of 6 MP takes 1.9 ms up and 3.9 ms down, more than most filters take on the CPU.
 
-**Plan:**
+One operation at a time, kiroshi's own `ops` given CuPy arrays, against the same call on the CPU (6 MP):
 
-1. `Backend` protocol in `kiroshi/backend.py`: `xp` (the array module), `to_device(array)`, `to_host(array)`, and a name used in the trace.
-2. Two candidate backends:
-   - **CuPy** (NVIDIA, CUDA): `cupy` arrays, with `cupyx.scipy.ndimage` for filters, morphology, labelling and distance transforms. Needs NVIDIA hardware to test.
-   - **OpenCV T-API** (`cv2.UMat`, OpenCL): runs on integrated Intel/AMD GPUs too, so it could be tested on a laptop. It covers the `cv2` functions `ops` already wraps, but only those: NumPy code paths stay on the CPU.
-3. Dispatch per operation: `ops` functions look at the input array type (NumPy, CuPy, `UMat`) and call the matching implementation; an operation without one copies to the host, runs on the CPU and records the transfer in the trace, so slow paths are visible.
-4. `ko.context(backend="cupy")` moves the root frame to the device once and `io`/`viz` move results back, so pipelines and steps written today keep working unchanged.
-5. Tests: the NumPy path keeps running everywhere; GPU tests are marked and run only on a machine that has the device.
+| Operation | CPU | GPU, data already there | GPU, with upload and download | OpenCL (`cv2.UMat`) |
+| --- | --- | --- | --- | --- |
+| gaussian, sigma 2 (`float32`) | 6.1 ms | 3.0x | 0.59x | 0.25x |
+| opening 15x15 (mask) | 13.8 ms | 3.6x | 2.4x | 1.2x |
+| Otsu (`uint8`) | 7.2 ms | 6.5x | 2.3x | 1.2x |
+| Sobel magnitude (`float32`) | 20.4 ms | 10.6x | 2.0x | 3.4x |
+| fill holes (mask) | 15.3 ms | 6.1x | 3.0x | - |
+| largest component (mask) | 30.5 ms | 3.7x | 2.8x | - |
+| FFT low-pass (`float32`) | 601 ms | 35x | 19x | - |
+| median 15 (`uint8`) | 110 ms | CPU fallback | CPU fallback | 0.93x |
+| non-local means (`uint8`) | 1161 ms | CPU fallback | CPU fallback | 3.1x |
+
+A whole pipeline (saturation, gaussian sigma 8, Otsu, fill holes, largest component):
+
+| | 1 MP | 6 MP | 32 images of 1 MP |
+| --- | --- | --- | --- |
+| CPU (12 threads for the batch) | 11.9 ms | 64.2 ms | 177 ms |
+| every step on the GPU | 2.1x | 3.6x (3.0x with the copies) | 0.87x one image at a time, 2.3x stacked |
+| fill holes and largest on the CPU | 1.2x | 1.0x | - |
+
+What follows from it:
+
+- **Offloading one operation does not pay.** Cheap filters lose once the copies are counted (0.5x to 0.7x); only heavy operations (FFT, Sobel, region labelling) win on their own.
+- **Keeping the frame on the GPU is what pays.** The same pipeline goes from 3.6x to 1.0x when two of its steps run on the CPU: every fallback costs two copies of the frame.
+- **CuPy over OpenCL.** `cv2.UMat` was bit-exact and fast for the median filter, Canny and non-local means, but four times slower than the CPU for gaussian filters, and it has no batching. CuPy keeps whole pipelines on the device, NumPy code ports to it through `xp`, and batches stack into one kernel. OpenCL stays a candidate for a second backend for the operations CuPy lacks.
+- **Batches need stacking.** Run image by image, the GPU loses to 12 CPU threads; one kernel over the stack is 2.3x faster than them. kiroshi runs batches image by image today (10.6).
+
+### 10.2. No automatic choice between the CPU and the GPU
+
+An automatic choice per operation, from a measured or estimated work size, was considered and rejected:
+
+- the break-even point is not one number: at 6 MP Sobel is 10x faster on the GPU and a gaussian filter 1.4x, and CuPy's median filter is slower at every size;
+- an operation's cost on the GPU depends on whether its neighbours run there (the copies), which an operation cannot see;
+- a choice that depends on the image size would make results depend on it too (10.4).
+
+So the backend is chosen per run, by the user: `ko.run(..., backend="cupy")`, `ko.context(backend=...)`, and the same argument on `trace`, `run_batch`, `trace_batch` and `Experiment.run` (batch tasks receive it explicitly, like flags and cache, so it reaches `Process` workers). `ko.profile(node, frame)` gives the numbers to choose with: each step's median time on each available backend, its fallbacks, and the whole run including the copies.
+
+### 10.3. How it works
+
+- **`Backend` protocol** (`kiroshi/backend.py`): `name`, `module` (the top-level module of its array type), `xp` (its NumPy-like module), `to_device`, `to_host`, `synchronize`. `NumpyBackend` and `CupyBackend` implement it; `ko.backend.register` adds others. A backend is created on first use, so CuPy is imported only when asked for; asking for one that cannot run raises `BackendUnavailableError` before the run starts.
+- **Moving frames:** `Frame.to(backend)` moves every array (`image`, `mask`, `contour`, `reference`, `extras`). A run moves its input once and returns its output to the host once (`execute_root`); trace frames stay where they were computed and `viz`/`io` copy them to the host. `Frame` accepts arrays of any registered backend (pydantic's `isinstance` check against `numpy.ndarray` is skipped and the validators check the arrays themselves); `freeze` protects NumPy arrays only, since device arrays have no read-only flag.
+- **Dispatch:** every `ops` function that calls OpenCV is decorated with `device_aware`. Given host arrays it calls the function directly (a type check per argument). Given device arrays it calls the implementation registered for that backend with `implements` (`kiroshi/ops/_cupy/`). If there is none, or it returns `NotImplemented` for these arguments (a gaussian filter with sigma 0, an even morphology size), the operation runs on the CPU: inputs to the host, result back, a `Transfer` recorded, and a `HostFallbackWarning` issued once per operation. A run never fails for lack of a GPU version.
+- **Code for any backend:** functions that only use NumPy take their module from the data (`xp_of(array)`): `frequency`, the `array` helpers, the region selectors built on `components`, `threshold.fixed` and `otsu`, `geometry.crop` and `flip`, `draw.canvas`. They need no GPU version.
+- **Tracing:** each node's fallbacks are collected while it runs (`recording`) and reach observers that implement `on_transfers` (the `Observer` protocol is unchanged): `TraceEvent.transfers`, `Trace.transfers()` and a `transfers` column in `ko.tables.of_trace`. With observers attached, the runtime waits for the GPU at the end of each node, so step times measure the work and not its launch.
+
+### 10.4. Reproducibility
+
+GPU implementations reproduce OpenCV's conventions: kernel sizes derived from sigma, the reflect-101 border, OpenCV's fixed-point weights for gray and HSV conversions, Otsu's search over the histogram step by step, and the label order of connected components (raster order of each component's first pixel with 4-connectivity, of its first 2x2 block with 8-connectivity, as OpenCV's block-based algorithms number them). Color channels, morphology, Otsu, labelling and hole filling are bit-exact; `uint8` gaussian, box and sharpen differ by at most one level (OpenCV computes them in fixed point); `float32` results differ by rounding (about 1e-7).
+
+Because results may differ by a level, the backend is part of the root frame's cache key, so cached CPU and GPU results never mix (the keys of NumPy frames are unchanged).
+
+### 10.5. Tests and packaging
+
+- `tests/test_backend.py` runs everywhere, with a fake device (`tests/fakes.py`): arrays that subclass `numpy.ndarray` but belong to another module, and a NumPy module whose functions return them, as CuPy's do. It checks that every step of a run stays on the device, that fallbacks are traced, warned about and cached apart, and `ko.profile`.
+- `tests/test_cupy.py` (marker `gpu`, skipped without a GPU) compares every GPU implementation with OpenCV, with hypothesis tests for labelling, hole filling and morphology on random masks. `just test-gpu` runs it on Python 3.14.
+- CuPy is not a dependency or an extra: it ships one wheel per CUDA major version (`cupy-cuda12x`, `cupy-cuda13x`) and none for Python 3.15 yet, so users install the one for their CUDA. The repository has a `gpu` dependency group for its own tests and benchmark.
+
+### 10.6. Next
+
+- **Batched execution:** stack the images of a batch and run each step once over the stack (the `stacked` column of the benchmark: 2.3x over 12 CPU threads for the whole pipeline, against 0.87x image by image).
+- **Pinned host memory** for the copies (roughly twice the bandwidth of pageable memory).
+- **More GPU operations,** chosen with the benchmark: contour extraction (the most common fallback at the end of a segmentation), the median filter with a faster algorithm than CuPy's, and perhaps an OpenCL backend for non-local means, Canny and the median filter, where `cv2.UMat` already wins.
 
 ## 11. Tooling
 
 - Python 3.13 or newer (developed on 3.15), managed with `uv` (`pyproject.toml`, `uv.lock`).
 - CI runs locally, not on a hosted service: `just check` runs lint, types, complexity, the tests on 3.13, 3.14 and 3.15, the tests with the oldest allowed dependency versions, the synthetic demos as smoke tests, the built wheel in a clean environment and the docs build.
 - Documentation site built with Zensical (`zensical.toml`, `just docs`): a guide, the demos and an API reference generated by mkdocstrings. Every Python example in the docs runs as a test (`tests/test_docs.py`), and the site is published from a maintainer's machine to the `gh-pages` branch (`just docs-deploy`).
+- GPU code is checked apart, on a machine with an NVIDIA GPU: `just test-gpu` (the tests marked `gpu`, on Python 3.14 with the `gpu` dependency group) and `just bench` (section 10).
 - `ruff` (format and lint), `pyright` in strict mode, `pytest` with `hypothesis` for the core invariants, `xenon` (radon) with a complexity limit of A.
 - Distribution: the name `kiroshi` is already taken on PyPI; the package is `kiroshi-optics`, imported as `kiroshi`, MIT-licensed, released from a maintainer's machine with `just release` (TestPyPI first; see `RELEASING.md`).
 - Dependencies: `numpy`, `opencv-python-headless`, `pydantic`, `pandas`, `matplotlib`; `seaborn`, `scipy`, `scikit-image`, `pyyaml` and `imageio` as extras (`kiroshi-optics[seaborn]`, `[stats]`, `[skimage]`, `[yaml]`, `[anim]`). Lower bounds are the oldest versions the tests pass with (`just lowest`), not the newest ones.
@@ -557,7 +618,8 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 | 2 | `types`, `array`, `io`, datasets, `ops` (by task, section 8.1) with `ko.apply`, `metrics`, `viz` (matplotlib and seaborn, trails, GIFs), process executor, `run_batch`, memory and disk caches (done) |
 | 3 | Experiments (grid, ablation, sensitivity), `ResultTable` and statistics, `ko.configure`; YAML/JSON `PipelineSpec` (done) |
 | 4 | MP4 animations, API documentation (done); packaging for PyPI: license, metadata, lowest-version and wheel checks, release recipe (done); first public release |
-| later | GPU backends (section 10), once there is hardware to test them |
+| 5 | GPU backend (section 10): `Backend` protocol, CuPy backend, ops dispatch with recorded fallbacks, `ko.profile`, GPU tests and benchmark (done) |
+| later | Batched GPU execution (one kernel per stack of images), pinned host memory, more GPU operations (section 10.6) |
 | done | Port of the PDI project's final pipeline as an acceptance test (`demo/`): masks and shape measures identical on the 100 validation images |
 
 ## 13. Decisions
@@ -568,3 +630,7 @@ Every `ops` function has a fixed signature style: the array first, then keyword 
 | Default merge policy for `Parallel`? | Fail on conflicting fields or keys (`ko.merge.strict`) |
 | Mutable `Machine` builder or declarative construction? | Declarative, in one call, validated on construction |
 | Should `Frame` be a pydantic model? | Yes, frozen, with `arbitrary_types_allowed` and cheap validators; `replace` skips revalidation |
+| Choose CPU or GPU per operation automatically, from the work size? | No: the cost of an operation on the GPU depends on its neighbours (transfers), not only on its size; the user chooses per run and measures with `ko.profile` (section 10.2) |
+| CuPy or OpenCV's T-API (`cv2.UMat`)? | CuPy: whole pipelines stay on the device, NumPy code ports with `xp`, and batches stack; `UMat` was slower on gaussian filters and has no batching (section 10.1) |
+| What happens to an operation without a GPU version? | It runs on the CPU, is recorded in the trace and warned about once; it does not fail (section 10.3) |
+| CuPy as an extra (`kiroshi-optics[cuda]`)? | No: CuPy ships one wheel per CUDA major version and none for Python 3.15 yet; users install the one for their CUDA, the repository has a `gpu` dependency group for its own tests |

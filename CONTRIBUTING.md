@@ -34,6 +34,12 @@ There is no hosted CI: `just check` is the CI, and every pull request must pass 
 
 Run single recipes while you work; run `just check` before you push.
 
+GPU code is checked apart, because it needs an NVIDIA GPU: `just test-gpu` runs the tests marked `gpu`
+(CuPy against OpenCV) on Python 3.14 with the `gpu` dependency group, and `just bench` runs the CPU against
+GPU benchmark (`bench/gpu.py`). Without a GPU, `tests/test_backend.py` still covers the backend machinery
+with a fake device (`tests/fakes.py`). A pull request that touches `ops/_cupy` or `backend.py` should say
+which GPU it was tested on.
+
 ## Conventions
 
 - **English** everywhere: code, comments, docs and commit messages.

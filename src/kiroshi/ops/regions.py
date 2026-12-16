@@ -7,6 +7,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from kiroshi.array import UINT8_MAX
+from kiroshi.backend import device_aware, xp_of
 from kiroshi.ops._cv import mask_to_cv
 from kiroshi.types import Mask
 
@@ -28,9 +29,11 @@ class Components:
 
     def mask_of(self, *indices: int) -> Mask:
         """Mask with only the given components."""
-        return np.isin(self.labels, [index + 1 for index in indices])
+        xp = xp_of(self.labels)
+        return xp.isin(self.labels, xp.asarray([index + 1 for index in indices], np.int32))
 
 
+@device_aware
 def components(mask: Mask, connectivity: int = 8) -> Components:
     count, labels, stats, centroids = cv2.connectedComponentsWithStats(mask_to_cv(mask), connectivity=connectivity)
     del count
@@ -45,15 +48,16 @@ def components(mask: Mask, connectivity: int = 8) -> Components:
 def largest(mask: Mask) -> Mask:
     """Only the largest component (an empty mask stays empty)."""
     found = components(mask)
-    return found.mask_of(int(np.argmax(found.areas))) if found.count else mask.copy()
+    return found.mask_of(int(found.areas.argmax())) if found.count else mask.copy()
 
 
 def remove_small(mask: Mask, min_area: int) -> Mask:
     """Drops components smaller than `min_area` pixels."""
     found = components(mask)
-    return found.mask_of(*np.flatnonzero(found.areas >= min_area).tolist())
+    return found.mask_of(*xp_of(mask).flatnonzero(found.areas >= min_area).tolist())
 
 
+@device_aware
 def fill_holes(mask: Mask) -> Mask:
     """Fills every background region not connected to the image border."""
     padded = np.pad(mask_to_cv(mask), 1)
@@ -68,19 +72,20 @@ def central(mask: Mask, min_fraction: float = 0.1) -> Mask:
     found = components(mask)
     if not found.count:
         return mask.copy()
-    candidates = np.flatnonzero(found.areas >= min_fraction * found.areas.max())
-    center = np.array([mask.shape[1], mask.shape[0]]) / 2
-    distances = np.linalg.norm(found.centroids[candidates] - center, axis=1)
-    return found.mask_of(int(candidates[np.argmin(distances)]))
+    xp = xp_of(mask)
+    candidates = xp.flatnonzero(found.areas >= min_fraction * found.areas.max())
+    center = xp.asarray([mask.shape[1], mask.shape[0]], np.float64) / 2
+    distances = xp.linalg.norm(found.centroids[candidates] - center, axis=1)
+    return found.mask_of(int(candidates[distances.argmin()]))
 
 
 def touching_border(mask: Mask) -> Mask:
     """The components of `mask` that touch the image border (a dermatoscope's dark vignette, for example)."""
     found = components(mask)
-    labels = found.labels
-    edges = np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]])
-    border = np.unique(edges[edges > 0])
-    return np.isin(labels, border)
+    labels, xp = found.labels, xp_of(mask)
+    edges = xp.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]])
+    border = xp.unique(edges[edges > 0])
+    return xp.isin(labels, border)
 
 
 @dataclass(frozen=True)
@@ -93,6 +98,7 @@ class Moments:
     axes: tuple[float, float]  # (major, minor) lengths of the equivalent ellipse
 
 
+@device_aware
 def moments(mask: Mask) -> Moments:
     """Region moments; raises `ValueError` for an empty mask."""
     m = cv2.moments(mask_to_cv(mask), binaryImage=True)
@@ -105,6 +111,7 @@ def moments(mask: Mask) -> Moments:
     return Moments(m["m00"], centroid, 0.5 * np.arctan2(2 * mu11, mu20 - mu02), (float(axes[0]), float(axes[1])))
 
 
+@device_aware
 def align(mask: Mask) -> Mask:
     """The region cropped, with its centroid at the center of an odd square canvas and its major axis horizontal.
 

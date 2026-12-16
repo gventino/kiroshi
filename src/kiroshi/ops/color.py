@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 
 from kiroshi.array import is_color
+from kiroshi.backend import device_aware
 from kiroshi.types import Gray, Image
 
 
@@ -54,6 +55,7 @@ _CHANNELS = {
 }
 
 
+@device_aware
 def convert(image: Image, space: Space) -> Image:
     """RGB image in another color space (OpenCV's ranges: for `uint8` HSV, hue goes up to 180)."""
     if space == Space.RGB:
@@ -61,6 +63,7 @@ def convert(image: Image, space: Space) -> Image:
     return np.asarray(cv2.cvtColor(image, _FROM_RGB[space]))
 
 
+@device_aware
 def to_rgb(image: Image, space: Space) -> Image:
     """Back from `space` to RGB."""
     if space == Space.RGB:
@@ -68,11 +71,13 @@ def to_rgb(image: Image, space: Space) -> Image:
     return np.asarray(cv2.cvtColor(image, _TO_RGB[space]))
 
 
+@device_aware
 def to_gray(image: Image) -> Gray:
     """Luminance of an RGB image (gray images are returned unchanged)."""
     return convert(image, Space.GRAY) if is_color(image) else image
 
 
+@device_aware
 def channel(image: Image, name: Channel) -> Gray:
     """One channel of an RGB image, converting to the channel's color space first."""
     space, index = _CHANNELS[name]

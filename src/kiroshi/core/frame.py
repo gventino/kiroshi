@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any, Self
+from typing import Annotated, Any, Self
 
 import numpy as np
 from numpy.typing import NDArray
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation, model_validator
 
+from kiroshi import backend
 from kiroshi.types import Contour, Image, Mask
 
 _IMAGE_DIMS = (2, 3)
@@ -19,19 +20,21 @@ class Frame(BaseModel):
 
     Frames are never modified: steps return new ones with `replace`, `with_extra` or `with_meta`.
     Replacing `mask` drops the old `contour` unless a new one is given, so a stale contour never survives.
+    Arrays may live on any backend (`ko.backend`); `to` moves them all.
     """
 
     model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
 
-    image: Image
-    mask: Mask | None = None
-    contour: Contour | None = None
-    reference: Mask | None = None
-    extras: dict[str, NDArray[Any]] = Field(default_factory=dict[str, NDArray[Any]])
+    image: Annotated[Image, SkipValidation]
+    mask: Annotated[Mask | None, SkipValidation] = None
+    contour: Annotated[Contour | None, SkipValidation] = None
+    reference: Annotated[Mask | None, SkipValidation] = None
+    extras: Annotated[dict[str, NDArray[Any]], SkipValidation] = Field(default_factory=dict[str, NDArray[Any]])
     meta: dict[str, Any] = Field(default_factory=dict[str, Any])
 
     @model_validator(mode="after")
     def _check_arrays(self) -> Self:
+        _check_types(self)
         if self.image.ndim not in _IMAGE_DIMS:
             raise ValueError(f"image must be 2-D or 3-D, got {self.image.ndim}-D")
         _check_mask("mask", self.mask, self.image)
@@ -39,6 +42,20 @@ class Frame(BaseModel):
         _check_contour(self.contour)
         freeze(self)
         return self
+
+    @property
+    def backend(self) -> str:
+        """Name of the backend the image lives on (`numpy` for host memory)."""
+        return backend.name_of(self.image)
+
+    def to(self, name: str) -> Frame:
+        """The same frame with every array on the backend `name`, also the arrays inside `meta` values
+        (itself if they all are already there)."""
+        arrays = [*self.arrays(), *backend.arrays_in(self.meta)]
+        if all(backend.name_of(array) == name for array in arrays):
+            return self
+        fields = {key: getattr(self, key) for key in (*_ARRAY_FIELDS, "meta")}
+        return freeze(self.model_copy(update=backend.move(fields, name)))
 
     @property
     def size(self) -> tuple[int, int]:
@@ -89,15 +106,38 @@ class Frame(BaseModel):
 
 def freeze(frame: Frame) -> Frame:
     """Makes every array of the frame read-only, so a step that modifies its input fails instead of
-    silently corrupting other branches, the cache or the trace. Costs nothing: no data is copied."""
+    silently corrupting other branches, the cache or the trace. Costs nothing: no data is copied.
+    Only NumPy arrays can be protected: arrays on a device have no read-only flag."""
     for array in frame.arrays():
-        if array.flags.writeable:
+        if backend.name_of(array) == backend.NUMPY and array.flags.writeable:
             array.flags.writeable = False
     return frame
 
 
+_ARRAY_FIELDS = ("image", "mask", "contour", "reference", "extras")
+
+
 def _shape(array: NDArray[Any]) -> str:
-    return f"{array.dtype} {tuple(array.shape)}"
+    where = backend.name_of(array)
+    return f"{array.dtype} {tuple(array.shape)}" + ("" if where == backend.NUMPY else f" on {where}")
+
+
+def _named_arrays(fields: dict[str, Any]) -> dict[str, Any]:
+    """The array fields by name (`extras.<name>` for extras), `None` included."""
+    extras: dict[str, Any] = fields["extras"]
+    fixed = {name: value for name, value in fields.items() if name != "extras"}
+    return {**fixed, **{f"extras.{key}": array for key, array in extras.items()}}
+
+
+def _array_or_none(value: object) -> bool:
+    return value is None or backend.is_array(value)
+
+
+def _check_types(frame: Frame) -> None:
+    named = _named_arrays({key: getattr(frame, key) for key in _ARRAY_FIELDS})
+    wrong = [name for name, value in named.items() if not _array_or_none(value)]
+    if wrong:
+        raise ValueError(f"{wrong[0]} must be an array, got {type(named[wrong[0]]).__name__}")
 
 
 def _check_mask(name: str, mask: Mask | None, image: Image) -> None:

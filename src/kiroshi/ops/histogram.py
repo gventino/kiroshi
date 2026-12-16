@@ -5,9 +5,11 @@ import numpy as np
 from numpy.typing import NDArray
 
 from kiroshi.array import to_uint8
+from kiroshi.backend import device_aware
 from kiroshi.types import Gray, Mask
 
 
+@device_aware
 def histogram(
     gray: Gray, bins: int = 256, value_range: tuple[float, float] = (0, 256), valid: Mask | None = None
 ) -> NDArray[np.float64]:
@@ -17,22 +19,26 @@ def histogram(
     return counts.astype(np.float64)
 
 
+@device_aware
 def cumulative(gray: Gray, bins: int = 256, value_range: tuple[float, float] = (0, 256)) -> NDArray[np.float64]:
     """Cumulative distribution in [0, 1]."""
     counts = histogram(gray, bins, value_range)
     return np.cumsum(counts) / max(counts.sum(), 1)
 
 
+@device_aware
 def equalize(gray: Gray) -> Gray:
     """Global histogram equalization (8 bits)."""
     return np.asarray(cv2.equalizeHist(to_uint8(gray)))
 
 
+@device_aware
 def clahe(gray: Gray, clip: float = 2.0, tiles: int = 8) -> Gray:
     """Contrast-limited adaptive equalization on `tiles` x `tiles` regions (8 bits)."""
     return np.asarray(cv2.createCLAHE(clipLimit=clip, tileGridSize=(tiles, tiles)).apply(to_uint8(gray)))
 
 
+@device_aware
 def back_project(
     gray: Gray, model: NDArray[np.float64], value_range: tuple[float, float] = (0, 256)
 ) -> NDArray[np.float64]:
