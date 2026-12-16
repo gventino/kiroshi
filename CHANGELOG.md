@@ -7,6 +7,28 @@ the public API; every such change is listed under **Changed** or **Removed**.
 
 ## [Unreleased]
 
+### Added
+
+- GPU backend: `ko.run`, `ko.trace`, `ko.run_batch`, `ko.trace_batch`, `Experiment.run` and `ko.context`
+  take `backend="cupy"` to keep frames on an NVIDIA GPU (CuPy, installed separately for your CUDA
+  version). The frame moves once per run and comes back to the host; `ko.backend.available()` lists what
+  runs here.
+- GPU versions of `color.to_gray` / `channel`, `filters.gaussian` / `box` / `sharpen`, every morphology
+  operation, Otsu, `regions.components` / `fill_holes` and the region selectors, `edges.sobel` / `scharr` /
+  `magnitude`, and `frequency`, matching OpenCV exactly or within one level on `uint8` filters.
+- Operations without a GPU version run on the CPU with a `HostFallbackWarning`, and are recorded as
+  `TraceEvent.transfers`, `Trace.transfers()` and a `transfers` column in `ko.tables.of_trace`.
+- `ko.profile(node, frame)`: median time per step on each backend, with fallbacks and speedups.
+- `ko.backend`: `device_aware`, `implements` and `register` for your own GPU operations and backends;
+  `Frame.to(backend)` and `Frame.backend`.
+- `ops.morph.morphology(array, Operation.X, size)`: any morphological operation by name.
+- `just test-gpu` and `just bench` (`bench/gpu.py`, the CPU against GPU benchmark behind DESIGN.md).
+
+### Changed
+
+- Cache keys include the backend of the root frame's arrays, so CPU and GPU results never mix; existing
+  disk caches stay valid for NumPy runs.
+
 ## [0.1.0] - 2026-12-08
 
 The first public release.

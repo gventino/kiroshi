@@ -19,6 +19,7 @@ nav = [
         "guide/experiments.md",
         "guide/specs.md",
         "guide/viz-and-tables.md",
+        "guide/gpu.md",
     ] },
     { "Demos" = "demos.md" },
     { "Design" = "design.md" },

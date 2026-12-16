@@ -48,7 +48,8 @@ uv add "kiroshi-optics[seaborn,stats,yaml,anim]"
 ```
 
 The package is `kiroshi-optics`; the module is `kiroshi`. The extras are optional: `seaborn` (plot backend), `stats` (Wilcoxon and bootstrap), `skimage`, `yaml`
-(pipeline specs) and `anim` (GIF/MP4 animations).
+(pipeline specs) and `anim` (GIF/MP4 animations). For the GPU backend, also install the CuPy wheel for your
+CUDA version (`cupy-cuda12x` or `cupy-cuda13x`); see the [GPU guide](https://kiroshi.gventino.com/guide/gpu/).
 
 ```python
 import kiroshi as ko
@@ -86,6 +87,7 @@ ko.viz.trail(ko.trace(segment, frame))  # every step's output in one figure
 | `ko.Experiment` | Ablation, grid, sensitivity and product variants, with bootstrap CIs, Wilcoxon and Holm. |
 | `ko.tables` | Results, traces, datasets and flags as pandas DataFrames. |
 | `ko.PipelineSpec` / `ko.MachineSpec` | Pipelines and machines as YAML or JSON. |
+| `ko.backend` / `ko.profile` | Run a pipeline on an NVIDIA GPU with `backend="cupy"`, and measure per step whether it pays off. |
 
 ## A tour
 
