@@ -101,6 +101,10 @@ def test_frames_move_validate_and_describe_their_backend(fake: FakeBackend) -> N
     assert on_device.validated().backend == NAME
     back = on_device.to(ko.backend.NUMPY)
     assert back.mask is not None and np.array_equal(back.mask, disk()) and not back.image.flags.writeable
+    measured = frame.with_meta(parts=ops.regions.components(disk()), label="disk")
+    moved = measured.to(NAME)
+    assert isinstance(moved.meta["parts"].labels, FakeArray) and moved.meta["label"] == "disk"
+    assert type(moved.to(ko.backend.NUMPY).meta["parts"].labels) is np.ndarray
 
 
 def test_frames_still_reject_values_that_are_not_arrays() -> None:
@@ -168,6 +172,23 @@ def test_a_run_keeps_every_step_on_the_device_and_returns_to_the_host(device: st
     assert all(ko.backend.name_of(array) == device for event in recorded.leaves() for array in event.frame.arrays())
     found = ko.backend.get(device)
     assert not isinstance(found, FakeBackend) or found.synchronized > 0
+
+
+@pytest.mark.usefixtures("quiet")
+def test_arrays_inside_meta_also_return_to_the_host(device: str) -> None:
+    measured = ko.Pipeline.linear(
+        [
+            ko.apply(ops.color.to_gray).on("image", into="extras.gray"),
+            ko.apply(ops.threshold.otsu, above=False).on("extras.gray", into="mask"),
+            ko.apply(ops.regions.components).on("mask", into="meta.parts"),
+            ko.apply(ops.contour.find).on("mask", into="meta.outline"),
+        ],
+        name="measured",
+    )
+    result = ko.run(measured, frame_with_disk(), backend=device)
+    parts, outline = result.meta["parts"], result.meta["outline"]
+    assert type(parts.labels) is np.ndarray and type(parts.areas) is np.ndarray and parts.count == 1
+    assert type(outline) is np.ndarray
 
 
 @pytest.mark.usefixtures("quiet")
