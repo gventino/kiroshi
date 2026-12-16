@@ -72,7 +72,7 @@ the same.
 | --- | --- |
 | `of_results(samples, meta=None)` | Output sample, with its `meta` values |
 | `of_dataset(samples)` | Sample: size, channels, whether it has a reference, its extras and meta keys |
-| `of_trace(trace)` | Node a run went through: path, depth, seconds, skipped, fields written, CPU fallbacks (`transfers`) |
+| `of_trace(trace)` | Node a run went through: path, depth, seconds, skipped, fields written, CPU fallbacks (`transfers`; a pipeline's row includes its steps', as for `seconds`) |
 | `step_times(traces)` | Step, over many traces: calls, total and mean seconds, share of the time |
 | `of_flags(node)` | Flag and node it switches |
 | `samples(table, image, reference)` | (the other way) Samples from a table of paths |

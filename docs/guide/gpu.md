@@ -48,7 +48,8 @@ assert result.backend == "numpy"
 print(backend, result.mask.sum())
 ```
 
-The result is always back in host memory, so metrics, tables, `ko.io` and `ko.viz` work as before. Frames
+The result is always back in host memory, arrays inside `meta` values included, so metrics, tables, `ko.io`
+and `ko.viz` work as before. Frames
 inside a trace stay where they were computed; `ko.viz` copies them to the host before drawing, and
 `frame.to("numpy")` (or `frame.to("cupy")`) moves every array of a frame explicitly.
 
@@ -131,7 +132,9 @@ where OpenCV uses fixed-point arithmetic (and within float rounding on `float32`
 Everything else (contours, features, histograms, inpainting, the median filter, which is slower in CuPy than
 in OpenCV, ...) runs on the CPU when given GPU arrays. Each such fallback issues a `HostFallbackWarning`
 naming the operation, and is recorded in the trace: `event.transfers` on each step, `trace.transfers()` for
-the whole run, and a `transfers` column in `ko.tables.of_trace`.
+the whole run, and a `transfers` column in `ko.tables.of_trace`. Like `seconds`, a pipeline's row in that
+column includes the fallbacks of its steps, so add up the rows of plain steps (`step` is `True`) to count
+the fallbacks of a run.
 
 ```python
 recorded = ko.trace(segment, frame, backend=backend)

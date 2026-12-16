@@ -32,7 +32,8 @@ def _meta_keys(items: Sequence[Sample]) -> list[str]:
 
 def of_trace(trace: Trace) -> pd.DataFrame:
     """One row per executed node: path, depth, seconds, skipped, the fields each plain step wrote, and how many
-    operations fell back to the CPU in it (`transfers`, always 0 on the NumPy backend)."""
+    operations fell back to the CPU in it (`transfers`, always 0 on the NumPy backend). As for `seconds`, the row
+    of a pipeline or block includes its steps: add up the rows where `step` is true to count a run's fallbacks."""
     return pd.DataFrame([_event_row(event) for event in trace.flat()])
 
 

@@ -37,7 +37,8 @@ The conventions are fixed so steps fit together: images are RGB (never BGR), mas
 
 A frame's arrays may live in host memory (NumPy, the default) or on an NVIDIA GPU (CuPy; see
 [GPU](gpu.md)). `frame.backend` names where the image lives, and `frame.to(name)` moves every array of the
-frame (fixed fields and extras) at once, returning the frame itself when nothing has to move:
+frame (fixed fields, extras and the arrays inside `meta` values) at once, returning the frame itself when
+nothing has to move:
 
 ```python
 assert masked.backend == "numpy"

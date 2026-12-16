@@ -21,8 +21,9 @@ the public API; every such change is listed under **Changed** or **Removed**.
 - `ko.profile(node, frame)`: median time per step on each backend, with fallbacks and speedups.
 - `ko.backend`: `device_aware`, `implements` and `register` for your own GPU operations and backends;
   `move`, `to_host`, `xp_of` and `available`.
-- `Frame.to(backend)` and `Frame.backend`; frames accept arrays of any registered backend, and
-  `describe()` marks arrays that are not in host memory.
+- `Frame.to(backend)` and `Frame.backend`; `to` also moves the arrays inside `meta` values, so a run returns
+  every array to the host. Frames accept arrays of any registered backend, and `describe()` marks arrays
+  that are not in host memory.
 - Observers may define `on_transfers(path, transfers)` to receive each node's CPU fallbacks (the
   `Observer` protocol itself is unchanged).
 - `ko.viz` views, `ko.io.write` and `ko.io.write_video` copy GPU arrays to the host before using them.
