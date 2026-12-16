@@ -242,7 +242,7 @@ def main() -> None:
 
 
 def run(args: argparse.Namespace) -> None:
-
+    """Everything the demo does, on the backend chosen with `--backend`."""
     args.output.mkdir(parents=True, exist_ok=True)
     segmentation = pipeline()
     samples = load(args.images, args.masks, args.limit)

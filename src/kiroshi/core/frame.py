@@ -49,10 +49,13 @@ class Frame(BaseModel):
         return backend.name_of(self.image)
 
     def to(self, name: str) -> Frame:
-        """The same frame with every array on the backend `name` (itself if they all are already there)."""
-        fields = {key: getattr(self, key) for key in _ARRAY_FIELDS}
-        moved = backend.move(fields, name)
-        return self if _same_arrays(fields, moved) else freeze(self.model_copy(update=moved))
+        """The same frame with every array on the backend `name`, also the arrays inside `meta` values
+        (itself if they all are already there)."""
+        arrays = [*self.arrays(), *backend.arrays_in(self.meta)]
+        if all(backend.name_of(array) == name for array in arrays):
+            return self
+        fields = {key: getattr(self, key) for key in (*_ARRAY_FIELDS, "meta")}
+        return freeze(self.model_copy(update=backend.move(fields, name)))
 
     @property
     def size(self) -> tuple[int, int]:
@@ -124,11 +127,6 @@ def _named_arrays(fields: dict[str, Any]) -> dict[str, Any]:
     extras: dict[str, Any] = fields["extras"]
     fixed = {name: value for name, value in fields.items() if name != "extras"}
     return {**fixed, **{f"extras.{key}": array for key, array in extras.items()}}
-
-
-def _same_arrays(before: dict[str, Any], after: dict[str, Any]) -> bool:
-    moved = _named_arrays(after)
-    return all(moved[name] is array for name, array in _named_arrays(before).items())
 
 
 def _array_or_none(value: object) -> bool:

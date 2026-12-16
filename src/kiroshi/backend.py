@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import dataclasses
 import warnings
-from collections.abc import Callable, Generator, Iterator
+from collections.abc import Callable, Generator, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -131,7 +131,10 @@ _lock = RLock()
 
 
 def register(name: str, module: str, factory: Callable[[], Backend]) -> None:
-    """Adds a backend: `module` is the top-level module of its array type, `factory` builds it on first use."""
+    """Adds an array backend: `module` is the top-level module of its array type, `factory` builds it on first use.
+
+    Not to be confused with `ko.register`, which names steps and functions for pipeline specs.
+    """
     with _lock:
         _factories[name], _modules[module] = factory, name
         _instances.pop(name, None)
@@ -331,12 +334,29 @@ def device_aware[**P, R](operation: Callable[P, R]) -> Callable[P, R]:
 
     @wraps(operation)
     def dispatch(*args: P.args, **kwargs: P.kwargs) -> R:
+        if _plain_host(args) and _plain_host(kwargs.values()):
+            return operation(*args, **kwargs)
         device = device_of(args, kwargs)
         if device is None:
             return operation(*args, **kwargs)
         return _on_device(device, key, operation, args, kwargs)
 
     return dispatch
+
+
+_SCALARS = (int, float, complex, str, bytes, type(None), np.generic)
+
+
+def _host_value(value: object) -> bool:
+    """A NumPy array (not a subclass, which a backend may use), a scalar or a tuple of scalars."""
+    if type(value) is np.ndarray or isinstance(value, _SCALARS):
+        return True
+    return type(value) is tuple and all(isinstance(item, _SCALARS) for item in cast(tuple[object, ...], value))
+
+
+def _plain_host(values: Iterable[object]) -> bool:
+    """Whether every value is obviously in host memory, so the dispatch can skip looking inside them."""
+    return all(_host_value(value) for value in values)
 
 
 def implements[F: Callable[..., Any]](operation: Callable[..., Any], on: str = CUPY) -> Callable[[F], F]:

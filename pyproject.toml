@@ -80,7 +80,7 @@ ignore = ["PLR2004"]  # magic numbers in tests and small helpers are reviewed ca
 "tests/**" = ["PLR2004"]
 
 [tool.pyright]
-include = ["src", "tests", "demo", "scripts"]
+include = ["src", "tests", "demo", "scripts", "bench"]
 pythonVersion = "3.13"
 typeCheckingMode = "strict"
 

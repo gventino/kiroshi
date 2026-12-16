@@ -157,5 +157,18 @@ def test_editing_a_function_changes_its_identity() -> None:
     assert before is not None and before != ko.apply(namespace["f"]).fingerprint
 
 
+def test_device_aware_operations_keep_identities_of_their_own() -> None:
+    # every wrapped op shares the wrapper's code: the identity must still come from the op it wraps
+    wrapped = [ops.filters.gaussian, ops.filters.box, ops.filters.median, ops.threshold.otsu_value]
+    identities = [cache.function_identity(operation) for operation in wrapped]
+    assert None not in identities and len(set(identities)) == len(wrapped)
+    assert identities[0] == cache.function_identity(ops.filters.gaussian)
+    namespace: dict[str, Any] = {}
+    exec("def f(image):\n    return image + 1", namespace)
+    before = cache.function_identity(ko.backend.device_aware(namespace["f"]))
+    exec("def f(image):\n    return image + 2", namespace)
+    assert before != cache.function_identity(ko.backend.device_aware(namespace["f"]))
+
+
 def test_process_workers_start_with_a_method_this_platform_has() -> None:
     assert ko.exec.START_METHOD in get_all_start_methods() and ko.exec.START_METHOD != "fork"
