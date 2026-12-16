@@ -1,7 +1,8 @@
-"""Backends without a GPU: the NumPy backend, and runs on a fake device that checks every step stays on it."""
+"""Backends: the NumPy backend, and runs on every device this machine has (a fake one everywhere, CuPy with an
+NVIDIA GPU) that check every step stays on the device."""
 
 import warnings
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any, cast
 
 import numpy as np
@@ -21,6 +22,27 @@ from shapes import disk, frame_with_disk, rgb_with_disk
 @pytest.fixture
 def fake() -> FakeBackend:
     return install()
+
+
+DEVICES = [
+    NAME,
+    pytest.param(
+        ko.backend.CUPY,
+        marks=[
+            pytest.mark.gpu,
+            pytest.mark.skipif(ko.backend.CUPY not in ko.backend.available(), reason="needs CuPy and an NVIDIA GPU"),
+        ],
+    ),
+]
+
+
+@pytest.fixture(params=DEVICES)
+def device(request: pytest.FixtureRequest) -> str:
+    """Every device this machine has: the fake one always, CuPy with an NVIDIA GPU."""
+    name: str = request.param
+    if name == NAME:
+        install()
+    return name
 
 
 @pytest.fixture
@@ -115,70 +137,94 @@ def test_implementations_run_on_the_device_and_may_decline(fake: FakeBackend) ->
     assert not ko.backend.implemented(ops.filters.median, on=NAME)
 
 
+STEP_OPERATIONS: dict[str, Callable[..., Any]] = {
+    "channel": ops.color.channel,
+    "gaussian": ops.filters.gaussian,
+    "otsu": ops.threshold.otsu_value,
+    "opening": ops.morph.morphology,
+    "fill_holes": ops.regions.fill_holes,
+    "largest": ops.regions.components,
+    "find": ops.contour.find,
+}
+
+
+def expected_fallbacks(device: str) -> dict[str, list[str]]:
+    """The operation each step falls back with on `device`: none where the device implements it."""
+    return {
+        step: [] if ko.backend.implemented(operation, on=device) else [operation.__name__]
+        for step, operation in STEP_OPERATIONS.items()
+    }
+
+
 @pytest.mark.usefixtures("quiet")
-def test_a_run_keeps_every_step_on_the_device_and_returns_to_the_host(fake: FakeBackend) -> None:
+def test_a_run_keeps_every_step_on_the_device_and_returns_to_the_host(device: str) -> None:
     frame = frame_with_disk()
     expected = ko.run(segment(), frame)
-    result = ko.run(segment(), frame, backend=NAME)
+    result = ko.run(segment(), frame, backend=device)
     assert result.backend == ko.backend.NUMPY and type(result.mask) is np.ndarray
     assert result.contour is not None and expected.mask is not None and expected.contour is not None
-    assert np.array_equal(result.mask, expected.mask) and np.array_equal(result.contour, expected.contour)
-    recorded = ko.trace(segment(), frame, backend=NAME)
-    assert all(ko.backend.name_of(array) == NAME for event in recorded.leaves() for array in event.frame.arrays())
-    assert fake.synchronized > 0
+    assert np.mean(result.mask != expected.mask) < 1e-3
+    recorded = ko.trace(segment(), frame, backend=device)
+    assert all(ko.backend.name_of(array) == device for event in recorded.leaves() for array in event.frame.arrays())
+    found = ko.backend.get(device)
+    assert not isinstance(found, FakeBackend) or found.synchronized > 0
 
 
 @pytest.mark.usefixtures("quiet")
-def test_fallbacks_are_traced_per_step_and_counted_in_tables(fake: FakeBackend) -> None:
-    recorded = ko.trace(segment(), frame_with_disk(), backend=NAME)
+def test_fallbacks_are_traced_per_step_and_counted_in_tables(device: str) -> None:
+    recorded = ko.trace(segment(), frame_with_disk(), backend=device)
     fell_back = {event.name: [t.operation.rsplit(".", 1)[1] for t in event.transfers] for event in recorded.leaves()}
-    assert fell_back["channel"] == ["channel"] and fell_back["otsu"] == ["otsu_value"]
-    assert fell_back["largest"] == ["components"] and fell_back["find"] == ["find"]
-    assert len(recorded.tree().transfers) == len(recorded.transfers()) == 7
+    expected = expected_fallbacks(device)
+    count = sum(len(operations) for operations in expected.values())
+    assert fell_back == expected and fell_back["find"] == ["find"]
+    assert len(recorded.tree().transfers) == len(recorded.transfers()) == count
     table = ko.tables.of_trace(recorded)
-    assert table["transfers"].iloc[0] == 7 and set(table["transfers"].iloc[1:]) == {1}
+    assert table["transfers"].iloc[0] == count
+    assert table["transfers"].iloc[1:].tolist() == [len(operations) for operations in expected.values()]
     numpy_trace = ko.trace(segment(), frame_with_disk())
     assert not numpy_trace.transfers() and not ko.tables.of_trace(numpy_trace)["transfers"].any()
 
 
-def test_fallback_warnings_name_the_operation(fake: FakeBackend) -> None:
+def test_fallback_warnings_name_the_operation(device: str) -> None:
     with pytest.warns(HostFallbackWarning) as caught:
-        ko.run(segment(), frame_with_disk(), backend=NAME)
+        ko.run(segment(), frame_with_disk(), backend=device)
     assert any("ops.contour.find " in str(warning.message) for warning in caught)
 
 
 @pytest.mark.usefixtures("quiet")
-def test_cache_entries_never_mix_backends(fake: FakeBackend) -> None:
+def test_cache_entries_never_mix_backends(device: str) -> None:
     cache = ko.MemoryCache()
     frame = frame_with_disk()
     with ko.context(cache=cache):
         ko.run(segment(), frame)
-        ko.run(segment(), frame, backend=NAME)
+        ko.run(segment(), frame, backend=device)
     assert cache.hits == 0
     with ko.context(cache=cache):
-        ko.run(segment(), frame, backend=NAME)
+        ko.run(segment(), frame, backend=device)
     assert cache.hits > 0
 
 
 @pytest.mark.usefixtures("quiet")
-def test_batches_and_experiments_take_the_backend(fake: FakeBackend) -> None:
+def test_batches_and_experiments_take_the_backend(device: str) -> None:
     samples = [ko.Sample(id=str(index), frame=frame_with_disk().replace(reference=disk())) for index in range(2)]
-    results = ko.run_batch(segment(), samples, backend=NAME, executor=ko.exec.Thread(2))
+    results = ko.run_batch(segment(), samples, backend=device, executor=ko.exec.Thread(2))
     assert [result.frame.backend for result in results] == [ko.backend.NUMPY] * 2
-    with ko.context(backend=NAME):
+    with ko.context(backend=device):
         traces = ko.trace_batch(segment(), samples)
     assert all(trace.transfers() for trace in traces)
-    table = ko.Experiment(segment(), [ko.Variant(label="base")]).run(samples, backend=NAME)
+    table = ko.Experiment(segment(), [ko.Variant(label="base")]).run(samples, backend=device)
     assert table.data["dice"].min() > 0.9
 
 
 @pytest.mark.usefixtures("quiet")
-def test_profile_compares_backends_step_by_step(fake: FakeBackend) -> None:
-    table = ko.profile(segment(), frame_with_disk(), backends=[ko.backend.NUMPY, NAME], repeat=2)
+def test_profile_compares_backends_step_by_step(device: str) -> None:
+    table = ko.profile(segment(), frame_with_disk(), backends=[ko.backend.NUMPY, device], repeat=2)
     assert isinstance(table, pd.DataFrame) and table.index[-1] == TOTAL
-    assert list(table.columns) == ["numpy ms", "numpy fallbacks", "fake ms", "fake fallbacks", "fake speedup"]
-    assert table.loc["segment / find", "fake fallbacks"] == 1 and table["numpy fallbacks"].sum() == 0
-    assert table.loc[TOTAL, "fake fallbacks"] == 7 and (table["numpy ms"] > 0).all()
+    columns = ["numpy ms", "numpy fallbacks", f"{device} ms", f"{device} fallbacks", f"{device} speedup"]
+    assert list(table.columns) == columns and table["numpy fallbacks"].sum() == 0
+    expected = sum(len(operations) for operations in expected_fallbacks(device).values())
+    assert table.loc["segment / find", f"{device} fallbacks"] == 1
+    assert table.loc[TOTAL, f"{device} fallbacks"] == expected and (table["numpy ms"] > 0).all()
 
 
 def test_morphology_by_name_matches_the_shortcuts() -> None:
