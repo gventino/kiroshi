@@ -6,7 +6,7 @@ Imported as `import kiroshi as ko`; the guide is at https://kiroshi.gventino.com
 
 from importlib.metadata import version
 
-from kiroshi import array, cache, errors, exec, experiments, io, metrics, ops, spec, tables, viz
+from kiroshi import array, backend, cache, errors, exec, experiments, io, metrics, ops, spec, tables, viz
 from kiroshi.api import run, run_batch, trace, trace_batch
 from kiroshi.cache import DiskCache, MemoryCache
 from kiroshi.core import merge, wiring
@@ -25,6 +25,7 @@ from kiroshi.core.trace import Trace, TraceEvent
 from kiroshi.core.wiring import check
 from kiroshi.data import Dataset, ImageFolder, PairedFolder, Sample, Samples
 from kiroshi.experiments import Experiment, ResultTable, Variant
+from kiroshi.profiling import profile
 from kiroshi.progress import Progress
 from kiroshi.spec import (
     MachineSpec,
@@ -82,6 +83,7 @@ __all__ = [
     "__version__",
     "apply",
     "array",
+    "backend",
     "cache",
     "check",
     "configure",
@@ -95,6 +97,7 @@ __all__ = [
     "merge",
     "metrics",
     "ops",
+    "profile",
     "register",
     "register_guard",
     "register_merge",

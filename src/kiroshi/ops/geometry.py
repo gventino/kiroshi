@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
+from kiroshi.backend import device_aware, xp_of
 from kiroshi.ops._cv import mask_from_cv, mask_to_cv
 
 
@@ -39,6 +40,7 @@ def _on_cv(array: NDArray[Any], operation: Callable[[NDArray[Any]], Any]) -> NDA
     return np.asarray(operation(array))
 
 
+@device_aware
 def resize(array: NDArray[Any], size: tuple[int, int]) -> NDArray[Any]:
     """Resized to `size` = (width, height)."""
     shrinking = size[0] * size[1] < array.shape[0] * array.shape[1]
@@ -46,11 +48,13 @@ def resize(array: NDArray[Any], size: tuple[int, int]) -> NDArray[Any]:
     return _on_cv(array, lambda source: cv2.resize(source, size, interpolation=method))
 
 
+@device_aware
 def scale(array: NDArray[Any], factor: float) -> NDArray[Any]:
     height, width = array.shape[:2]
     return resize(array, (max(1, round(width * factor)), max(1, round(height * factor))))
 
 
+@device_aware
 def standardize(array: NDArray[Any], longest: int = 1024) -> NDArray[Any]:
     """Resized so that the longest side has `longest` pixels, keeping the aspect ratio."""
     return scale(array, longest / max(array.shape[:2]))
@@ -62,6 +66,7 @@ def crop(array: NDArray[Any], box: tuple[int, int, int, int]) -> NDArray[Any]:
     return array[max(y, 0) : y + height, max(x, 0) : x + width].copy()
 
 
+@device_aware
 def pad(array: NDArray[Any], width: int, border: Border = Border.CONSTANT, value: float = 0) -> NDArray[Any]:
     """`width` pixels added on every side."""
     return _on_cv(
@@ -71,7 +76,7 @@ def pad(array: NDArray[Any], width: int, border: Border = Border.CONSTANT, value
 
 def flip(array: NDArray[Any], horizontal: bool = True, vertical: bool = False) -> NDArray[Any]:
     axes = tuple(axis for axis, on in ((1, horizontal), (0, vertical)) if on)
-    return np.flip(array, axis=axes).copy() if axes else array.copy()
+    return xp_of(array).flip(array, axis=axes).copy() if axes else array.copy()
 
 
 def rotation_matrix(size: tuple[int, int], angle: float, scale_factor: float = 1.0) -> NDArray[np.float64]:
@@ -80,12 +85,14 @@ def rotation_matrix(size: tuple[int, int], angle: float, scale_factor: float = 1
     return np.asarray(cv2.getRotationMatrix2D(center, angle, scale_factor), np.float64)
 
 
+@device_aware
 def rotate(array: NDArray[Any], angle: float, scale_factor: float = 1.0) -> NDArray[Any]:
     """Rotated around the center, same output size."""
     size = (array.shape[1], array.shape[0])
     return warp_affine(array, rotation_matrix(size, angle, scale_factor), size)
 
 
+@device_aware
 def warp_affine(array: NDArray[Any], matrix: NDArray[Any], size: tuple[int, int] | None = None) -> NDArray[Any]:
     """Affine warp by a 2x3 matrix; `size` = (width, height) defaults to the input size."""
     target = size or (array.shape[1], array.shape[0])
@@ -93,6 +100,7 @@ def warp_affine(array: NDArray[Any], matrix: NDArray[Any], size: tuple[int, int]
     return _on_cv(array, lambda source: cv2.warpAffine(source, matrix, target, flags=method))
 
 
+@device_aware
 def warp_perspective(array: NDArray[Any], matrix: NDArray[Any], size: tuple[int, int] | None = None) -> NDArray[Any]:
     """Perspective warp by a 3x3 homography."""
     target = size or (array.shape[1], array.shape[0])

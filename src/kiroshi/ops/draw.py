@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 
 from kiroshi.array import gray_to_rgb, to_uint8
+from kiroshi.backend import device_aware, xp_of
 from kiroshi.ops._cv import mask_to_cv
 from kiroshi.types import Contour, Image, Mask
 
@@ -26,13 +27,15 @@ class Palette:
 
 def canvas(image: Image) -> Image:
     """RGB `uint8` copy to draw on."""
-    return np.ascontiguousarray(gray_to_rgb(to_uint8(image))).copy()
+    pixels = gray_to_rgb(to_uint8(image))
+    return xp_of(pixels).ascontiguousarray(pixels).copy()
 
 
 def _point(xy: tuple[float, float]) -> tuple[int, int]:
     return round(xy[0]), round(xy[1])
 
 
+@device_aware
 def line(
     image: Image,
     start: tuple[float, float],
@@ -45,6 +48,7 @@ def line(
     return result
 
 
+@device_aware
 def rectangle(image: Image, box: tuple[int, int, int, int], color: Color = Palette.ORANGE, thickness: int = 2) -> Image:
     """Box (x, y, width, height); `thickness=-1` fills it."""
     result = canvas(image)
@@ -53,6 +57,7 @@ def rectangle(image: Image, box: tuple[int, int, int, int], color: Color = Palet
     return result
 
 
+@device_aware
 def circle(
     image: Image, center: tuple[float, float], radius: float, color: Color = Palette.ORANGE, thickness: int = 2
 ) -> Image:
@@ -61,6 +66,7 @@ def circle(
     return result
 
 
+@device_aware
 def polyline(
     image: Image, contour: Contour, color: Color = Palette.YELLOW, thickness: int = 2, closed: bool = True
 ) -> Image:
@@ -69,6 +75,7 @@ def polyline(
     return result
 
 
+@device_aware
 def text(
     image: Image, label: str, origin: tuple[float, float], color: Color = Palette.WHITE, scale: float = 1.0
 ) -> Image:
@@ -79,6 +86,7 @@ def text(
     return result
 
 
+@device_aware
 def overlay(image: Image, mask: Mask, color: Color = Palette.GREEN, alpha: float = 0.45) -> Image:
     """Mask painted over the image with transparency `alpha`."""
     result = canvas(image)
@@ -87,6 +95,7 @@ def overlay(image: Image, mask: Mask, color: Color = Palette.GREEN, alpha: float
     return result
 
 
+@device_aware
 def outline(image: Image, mask: Mask, color: Color = Palette.YELLOW, thickness: int = 2) -> Image:
     """Outer contours of the mask's components."""
     result = canvas(image)

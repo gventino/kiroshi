@@ -9,6 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from kiroshi.array import to_uint8
+from kiroshi.backend import device_aware
 from kiroshi.types import Gray, Points
 
 
@@ -36,6 +37,7 @@ def _create(detector: Detector, limit: int) -> Any:
     return cv2.SIFT.create(nfeatures=limit)
 
 
+@device_aware
 def detect(gray: Gray, detector: Detector = Detector.ORB, limit: int = 1000) -> Keypoints:
     """Keypoints and descriptors (at most `limit`)."""
     found, descriptors = _create(detector, limit).detectAndCompute(to_uint8(gray), None)
@@ -43,6 +45,7 @@ def detect(gray: Gray, detector: Detector = Detector.ORB, limit: int = 1000) -> 
     return Keypoints(points, np.asarray(descriptors) if found else np.zeros((0, 0)), detector)
 
 
+@device_aware
 def match(a: Keypoints, b: Keypoints, ratio: float = 0.75) -> NDArray[np.int64]:
     """Index pairs (N, 2) of matches from `a` to `b` that pass Lowe's ratio test."""
     if min(len(a), len(b)) < 2:  # the ratio test needs two neighbours
@@ -53,6 +56,7 @@ def match(a: Keypoints, b: Keypoints, ratio: float = 0.75) -> NDArray[np.int64]:
     return np.array(good, np.int64).reshape(-1, 2)
 
 
+@device_aware
 def homography(source: Points, target: Points, threshold: float = 3.0) -> tuple[NDArray[np.float64], NDArray[np.bool_]]:
     """3x3 homography mapping `source` to `target` (RANSAC) and the inlier flags."""
     matrix, inliers = cv2.findHomography(source.astype(np.float32), target.astype(np.float32), cv2.RANSAC, threshold)

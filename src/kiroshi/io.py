@@ -10,6 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from kiroshi.array import is_color, to_mask, to_uint8
+from kiroshi.backend import to_host
 from kiroshi.types import Image, Mask
 
 _RGBA_CHANNELS = 4
@@ -38,10 +39,11 @@ def read_mask(path: str | Path, threshold: int = 0) -> Mask:
 
 
 def write(path: str | Path, image: NDArray[Any]) -> Path:
-    """Writes RGB, gray, float or boolean arrays (converted to 8 bits); creates the folder if needed."""
+    """Writes RGB, gray, float or boolean arrays (converted to 8 bits, copied to the host if they live on a GPU);
+    creates the folder if needed."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    if not cv2.imwrite(str(target), to_bgr(to_uint8(image))):
+    if not cv2.imwrite(str(target), to_bgr(to_uint8(to_host(image)))):
         raise OSError(f"cannot write image {target}")
     return target
 
@@ -88,7 +90,7 @@ def write_video(path: str | Path, frames: Iterable[NDArray[Any]], fps: float = 3
     writer: cv2.VideoWriter | None = None
     try:
         for frame in frames:
-            pixels = to_bgr(to_uint8(frame))
+            pixels = to_bgr(to_uint8(to_host(frame)))
             writer = writer or _open_writer(target, pixels, fps, codec)
             writer.write(pixels)
     finally:

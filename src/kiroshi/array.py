@@ -1,10 +1,14 @@
-"""dtype, range and shape helpers. kiroshi's conventions: RGB, `uint8` or `float32` in [0, 1], boolean masks."""
+"""dtype, range and shape helpers. kiroshi's conventions: RGB, `uint8` or `float32` in [0, 1], boolean masks.
+
+They run on arrays of any backend (NumPy or CuPy) and return arrays of the same backend.
+"""
 
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
+from kiroshi.backend import xp_of
 from kiroshi.types import Gray, Image, Mask
 
 UINT8_MAX = 255
@@ -24,7 +28,8 @@ def to_uint8(image: Image) -> NDArray[np.uint8]:
         return image
     if image.dtype == np.bool_:
         return image.astype(np.uint8) * UINT8_MAX
-    return np.round(np.clip(image, 0, 1) * UINT8_MAX).astype(np.uint8)
+    xp = xp_of(image)
+    return xp.round(xp.clip(image, 0, 1) * UINT8_MAX).astype(np.uint8)
 
 
 def to_mask(array: NDArray[Any], threshold: float = 0) -> Mask:
@@ -36,7 +41,7 @@ def normalize(array: NDArray[Any]) -> NDArray[np.float32]:
     """Linearly rescaled to [0, 1] (a constant array becomes zeros)."""
     values = array.astype(np.float32)
     low, high = float(values.min()), float(values.max())
-    return np.zeros_like(values) if high == low else (values - low) / (high - low)
+    return xp_of(values).zeros_like(values) if high == low else (values - low) / (high - low)
 
 
 def is_color(image: Image) -> bool:
@@ -45,7 +50,7 @@ def is_color(image: Image) -> bool:
 
 def gray_to_rgb(gray: Gray) -> Image:
     """Repeats a single channel three times (color images are returned unchanged)."""
-    return gray if is_color(gray) else np.repeat(gray[..., None], 3, axis=-1)
+    return gray if is_color(gray) else xp_of(gray).repeat(gray[..., None], 3, axis=-1)
 
 
 def same_size(a: NDArray[Any], b: NDArray[Any]) -> bool:

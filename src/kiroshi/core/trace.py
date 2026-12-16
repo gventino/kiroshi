@@ -7,13 +7,17 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from threading import Lock
 
+from kiroshi.backend import Transfer
 from kiroshi.core.frame import Frame
 from kiroshi.core.runtime import Path
 
 
 @dataclass(frozen=True, slots=True)
 class TraceEvent:
-    """One node execution: its `input` and `frame` (output; the input itself if it was skipped)."""
+    """One node execution: its `input` and `frame` (output; the input itself if it was skipped).
+
+    `transfers` are the operations that ran on the CPU during a run on another backend, inside this node.
+    """
 
     path: Path
     frame: Frame
@@ -21,6 +25,7 @@ class TraceEvent:
     seconds: float = 0.0
     skipped: bool = False
     children: tuple[TraceEvent, ...] = ()
+    transfers: tuple[Transfer, ...] = ()
 
     @property
     def name(self) -> str:
@@ -37,6 +42,7 @@ class TraceEvent:
 class _Open:
     input: Frame
     children: list[TraceEvent] = field(default_factory=list[TraceEvent])
+    transfers: list[Transfer] = field(default_factory=list[Transfer])
 
 
 class Trace:
@@ -51,10 +57,14 @@ class Trace:
     def on_enter(self, path: Path, frame: Frame) -> None:
         self._open.set((*self._open.get(), _Open(frame)))
 
+    def on_transfers(self, path: Path, transfers: tuple[Transfer, ...]) -> None:
+        self._open.get()[-1].transfers.extend(transfers)
+
     def on_exit(self, path: Path, frame: Frame, seconds: float) -> None:
         *outer, node = self._open.get()
         self._open.set(tuple(outer))
-        self._add(TraceEvent(path, frame, node.input, seconds, children=tuple(node.children)))
+        children, transfers = tuple(node.children), tuple(node.transfers)
+        self._add(TraceEvent(path, frame, node.input, seconds, children=children, transfers=transfers))
 
     def on_skip(self, path: Path, frame: Frame) -> None:
         self._add(TraceEvent(path, frame, frame, skipped=True))
@@ -85,3 +95,7 @@ class Trace:
     def leaves(self) -> list[TraceEvent]:
         """The events of plain steps (no children), in execution order."""
         return [event for event in self.flat() if not event.children]
+
+    def transfers(self) -> list[Transfer]:
+        """Every host fallback of the run, in execution order (empty on the NumPy backend)."""
+        return [transfer for event in self.leaves() for transfer in event.transfers]

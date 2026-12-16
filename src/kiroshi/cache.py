@@ -21,6 +21,7 @@ import numpy as np
 from numpy.typing import NDArray
 from pydantic import BaseModel
 
+from kiroshi import backend
 from kiroshi.core.frame import Frame
 from kiroshi.core.node import Node
 
@@ -44,11 +45,18 @@ def _digest(*parts: bytes) -> str:
 
 
 def content_key(frame: Frame) -> str:
-    """Hash of every array and of `meta` (computed only for frames that did not come out of a cached step)."""
+    """Hash of every array (with its backend, so results computed on the CPU and on a GPU never mix) and of
+    `meta`. Computed only for frames that did not come out of a cached step."""
     arrays = [frame.image, frame.mask, frame.contour, frame.reference, *frame.extras.values()]
-    parts = [array.tobytes() + str((array.shape, array.dtype)).encode() for array in arrays if array is not None]
+    parts = [_array_part(array) for array in arrays if array is not None]
     names = repr(sorted(frame.extras)).encode()
     return _digest(*parts, names, repr(sorted(frame.meta.items())).encode())
+
+
+def _array_part(array: Any) -> bytes:
+    where = backend.name_of(array)
+    described = str((array.shape, array.dtype)) + ("" if where == backend.NUMPY else where)
+    return backend.of(array).to_host(array).tobytes() + described.encode()
 
 
 def key_of(frame: Frame) -> str:

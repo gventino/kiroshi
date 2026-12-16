@@ -42,6 +42,14 @@ class StepError(KiroshiError):
         return (StepError, (str(self), self.path))
 
 
+class BackendUnavailableError(KiroshiError):
+    """An array backend was asked for but cannot run here (library not installed, or no device)."""
+
+
+class HostFallbackWarning(UserWarning):
+    """An operation has no implementation on the frame's backend, so it ran on the CPU with two copies."""
+
+
 class WiringError(KiroshiError):
     """A step reads a field that no earlier step writes (found by `ko.check` before running)."""
 

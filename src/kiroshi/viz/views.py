@@ -1,4 +1,7 @@
-"""High-level figures. They only talk to the current `Plotter`, so they work with any backend."""
+"""High-level figures. They only talk to the current `Plotter`, so they work with any plotting backend.
+
+Arrays and frames on a GPU (`ko.backend`) are copied to the host before they are drawn.
+"""
 # pyright: reportUnknownMemberType=false
 # (matplotlib's own stubs leave some Axes/Figure method types partially unknown)
 
@@ -11,6 +14,7 @@ import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from kiroshi.backend import NUMPY, to_host
 from kiroshi.core.frame import Frame
 from kiroshi.core.merge import changes
 from kiroshi.core.trace import Trace, TraceEvent
@@ -35,7 +39,7 @@ def figure(panels: int = 1, columns: int = 3, inches: float = PANEL_INCHES) -> t
 def show(image: Image, title: str = "", ax: Axes | None = None) -> Figure:
     """One image (gray images use a gray color map)."""
     fig, target = _single(ax)
-    current().image(target, image, title)
+    current().image(target, to_host(image), title)
     return fig
 
 
@@ -43,18 +47,19 @@ def grid(images: Mapping[str, Image], columns: int = 3) -> Figure:
     """Several images side by side, titled by their keys."""
     fig, axes = figure(len(images), columns)
     for ax, (title, image) in zip(axes, images.items(), strict=True):
-        current().image(ax, image, title)
+        current().image(ax, to_host(image), title)
     fig.tight_layout()
     return fig
 
 
 def overlay(image: Image, mask: Mask, title: str = "", ax: Axes | None = None) -> Figure:
     """Mask painted over the image."""
-    return show(draw.overlay(image, mask), title, ax)
+    return show(draw.overlay(to_host(image), to_host(mask)), title, ax)
 
 
 def compare(image: Image, prediction: Mask, reference: Mask, title: str = "", ax: Axes | None = None) -> Figure:
     """Agreement map: green where both agree on the object, orange for extra pixels, blue for missing ones."""
+    image, prediction, reference = to_host((image, prediction, reference))
     painted = draw.overlay(image, prediction & reference, draw.Palette.GREEN)
     painted = draw.overlay(painted, prediction & ~reference, draw.Palette.ORANGE)
     painted = draw.overlay(painted, ~prediction & reference, draw.Palette.BLUE)
@@ -64,6 +69,7 @@ def compare(image: Image, prediction: Mask, reference: Mask, title: str = "", ax
 def render(frame: Frame, field: str = "auto") -> Image:
     """A frame as one picture. `field` is `image`, `mask`, `contour`, `extras.<name>` (shown in gray)
     or `auto`: the contour if there is one, else the mask over the image, else the image."""
+    frame = frame.to(NUMPY)
     if field.startswith("extras."):
         return frame.extra(field.removeprefix("extras."))
     pictures = (_RENDERERS[name](frame) for name in _PREFERENCE.get(field, ()))
