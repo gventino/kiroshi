@@ -31,7 +31,7 @@ from kiroshi.errors import HostFallbackWarning
 cp: Any = ko.backend.get(ko.backend.CUPY).xp
 ndimage: Any = import_module("cupyx.scipy.ndimage")
 
-SIZES = {"1mp": (1024, 1024), "6mp": (2000, 3000)}
+SIZES = {"0.25mp": (512, 512), "1mp": (1024, 1024), "6mp": (2000, 3000), "12mp": (3000, 4000)}
 RESULTS = Path(__file__).parent / "results"
 SATURATION = ops.color.Channel.SATURATION
 CROSS = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], bool)
@@ -180,6 +180,17 @@ class Case:
 
 CASES = [
     Case("saturation channel", "rgb", lambda a: ops.color.channel(a, SATURATION), stacked_saturation, ocl_saturation),
+    Case("to gray (rgb u8)", "rgb", ops.color.to_gray, ocl=lambda a: cv2.cvtColor(a, cv2.COLOR_RGB2GRAY), batch=False),
+    Case("box 15 (u8)", "gray", lambda a: ops.filters.box(a, 15), ocl=lambda a: cv2.blur(a, (15, 15)), batch=False),
+    Case("sharpen (u8)", "gray", ops.filters.sharpen, batch=False),
+    Case(
+        "opening 5 (gray u8)",
+        "gray",
+        lambda a: ops.morph.opening(a, 5),
+        ocl=lambda a: cv2.morphologyEx(a, cv2.MORPH_OPEN, ops.morph.kernel(5)),
+        batch=False,
+    ),
+    Case("scharr dx (f32)", "grayf", ops.edges.scharr, ocl=lambda a: cv2.Scharr(a, cv2.CV_32F, 1, 0), batch=False),
     Case(
         "gaussian sigma=2 (f32)",
         "grayf",
@@ -246,6 +257,9 @@ CASES = [
     Case("components (mask)", "mask", lambda a: ops.regions.components(a).areas, batch=False),
     Case("fill holes (mask)", "mask", ops.regions.fill_holes, stacked_fill_holes),
     Case("largest component (mask)", "mask", ops.regions.largest, stacked_largest),
+    Case("central component (mask)", "mask", ops.regions.central, batch=False),
+    Case("touching border (mask)", "mask", ops.regions.touching_border, batch=False),
+    Case("find contour (mask)", "mask", ops.contour.find, batch=False),
     Case("segment: every step on the GPU", "rgb", segment, stacked_segment, ocl_segment),
     Case("segment: fill/largest on the CPU", "rgb", segment_tail_on_cpu, batch=False),
 ]
