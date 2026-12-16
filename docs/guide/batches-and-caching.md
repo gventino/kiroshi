@@ -49,11 +49,24 @@ table = ko.tables.of_results(results)  # one row per sample
 `progress=True` prints a progress line with the time left. The same executors run the branches of
 `ko.Parallel` blocks when passed to `ko.run`.
 
+`backend="cupy"` runs every sample on the GPU (see [GPU](gpu.md)); without it, the batch uses the backend of
+the enclosing `ko.context`. The backend is passed to each task explicitly, like flags and the cache, so it
+also reaches worker processes. Each sample moves to the GPU and back on its own: batches are not stacked into
+one array yet.
+
+```python
+backend = "cupy" if "cupy" in ko.backend.available() else "numpy"
+on_backend = ko.run_batch(segment, samples, backend=backend, executor=ko.exec.Thread())
+assert all(result.frame.backend == "numpy" for result in on_backend)
+```
+
 !!! warning "Worker processes import your script"
 
-    `ko.exec.Process` starts workers with `forkserver`, which import the main script again. Put the work under
-    `if __name__ == "__main__":`, and define your own steps at module level (not inside functions), so the
-    workers can find them.
+    `ko.exec.Process` starts workers with `forkserver` (Linux, macOS) or `spawn` (Windows), which import the
+    main script again. Put the work under `if __name__ == "__main__":`, and define your own steps at module
+    level (not inside functions), so the workers can find them. `ko.exec.START_METHOD` says which one is used.
+    With the GPU backend, every worker opens its own CUDA context, which takes time and GPU memory: threads
+    are usually the better executor there.
 
 ```python
 if __name__ == "__main__":
@@ -76,6 +89,10 @@ print(memory.stats())
 
 `ko.DiskCache(folder, max_bytes=...)` keeps results between runs and works with worker processes. Both
 have `stats()` and `clear()`; when full, the least recently used entries go first.
+
+The backend is part of the key: results computed on the GPU may differ from the CPU's by one level in a few
+pixels, so a run on one backend never reuses the other's results. Keys of runs in host memory are the same as
+before the GPU backend existed.
 
 ```python
 disk = ko.DiskCache(".cache/segment", max_bytes=2_000_000_000)

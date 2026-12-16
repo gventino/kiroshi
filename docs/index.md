@@ -79,6 +79,15 @@ result = ko.run(segment, frame, flags={"smooth": False})  # switch a step off wi
 
     [Batches and caching →](guide/batches-and-caching.md)
 
+-   **On the GPU when it pays off**
+
+    ---
+
+    `backend="cupy"` keeps a run on an NVIDIA GPU with the same steps; operations without a GPU version fall
+    back to the CPU visibly, and `ko.profile` measures each step on both before you choose.
+
+    [GPU →](guide/gpu.md)
+
 </div>
 
 ## Where to go next
@@ -88,5 +97,6 @@ result = ko.run(segment, frame, flags={"smooth": False})  # switch a step off wi
 | Install it and run a first pipeline | [Getting started](getting-started.md) |
 | Learn the pieces one by one | The [guide](guide/frames-and-steps.md), in order |
 | See complete programs | The [demos](demos.md), from a synthetic tour to the PDI skin lesion pipeline |
+| Run a pipeline on a GPU, and know whether it is worth it | The [GPU guide](guide/gpu.md) |
 | Look up a function | The [API reference](reference/kiroshi/index.md) |
 | Know why it is built this way | The [design](design.md) |

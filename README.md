@@ -141,6 +141,13 @@ table.summary("dice")  # mean, median and bootstrap CI per variant
 table.against("full")  # paired differences with Holm-adjusted p-values
 ```
 
+**On a GPU**, with the same steps, after measuring whether it pays off for this pipeline and image size:
+
+```python
+print(ko.profile(segment, frame))
+result = ko.run(segment, frame, backend="cupy")
+```
+
 > With `ko.exec.Process`, scripts need the usual `if __name__ == "__main__":` guard: worker processes
 > import the script again.
 

@@ -320,7 +320,7 @@ The realization arrows (`<|..`) are protocols, not inheritance: `FunctionStep`, 
 | `extras` | `Mapping[str, ndarray]` | intermediate arrays (channels, hair masks, distance maps...) |
 | `meta` | `Mapping[str, Any]` | scalars and small values (thresholds, measures, ids) |
 
-Validators check that `mask` and `reference` are boolean and share the image's height and width. Replacing `mask` drops the old `contour` unless a new one is given, so a stale contour never survives a new mask.
+Validators check that every field holds an array of a known backend (NumPy, or CuPy on a GPU, section 10), and that `mask` and `reference` are boolean and share the image's height and width. `frame.to(backend)` moves every array at once. Replacing `mask` drops the old `contour` unless a new one is given, so a stale contour never survives a new mask.
 
 ## 5. The API in use
 
@@ -487,7 +487,7 @@ steps:
 
 ## 8. Library wrapping
 
-- **`kiroshi.ops`:** one namespace per topic, always with the same type conventions (section 2). Every operation is a pure function (`ops.morph.closing(mask, 9)`). Any of them becomes a pipeline step with `ko.apply`, which also says which frame fields it reads and writes: `ko.apply(ops.threshold.otsu).on("extras.saturation", into="mask")`. Keyword names are checked against the function's signature when the step is built. A source ending in `?` (`"extras.valid?"`) is optional: when it is missing the function receives `None`.
+- **`kiroshi.ops`:** one namespace per topic, always with the same type conventions (section 2). Every operation is a pure function (`ops.morph.closing(mask, 9)`). Any of them becomes a pipeline step with `ko.apply`, which also says which frame fields it reads and writes: `ko.apply(ops.threshold.otsu).on("extras.saturation", into="mask")`. Keyword names are checked against the function's signature when the step is built. A source ending in `?` (`"extras.valid?"`) is optional: when it is missing the function receives `None`. Operations follow the backend of their inputs: the ones that call OpenCV dispatch to a GPU version or fall back to the CPU, the others take their array module from the data (section 10.3).
 - **`kiroshi.io`:** reading and writing, with the BGR <-> RGB and 0/255 <-> `bool` conversions in a single place.
 - **`kiroshi.metrics`:** segmentation metrics (Dice, Jaccard, pixel confusion matrix, HD95) as functions that satisfy the `Metric` protocol.
 - **`kiroshi.viz`:** the `Plotter` protocol separates what to draw from how to draw it. `ko.viz.use("seaborn" | "matplotlib")` switches the backend globally; `with ko.viz.using("seaborn"):` switches it for a block. The high-level views (`overlay`, `grid`, `trail`, `animate`) only talk to the `Plotter`. The default palette is colorblind-safe.
@@ -556,6 +556,8 @@ A whole pipeline (saturation, gaussian sigma 8, Otsu, fill holes, largest compon
 | every step on the GPU | 2.1x | 3.6x (3.0x with the copies) | 0.87x one image at a time, 2.3x stacked |
 | fill holes and largest on the CPU | 1.2x | 1.0x | - |
 
+By image size (same pipeline, every step on the GPU, with the copies in parentheses): 0.25 MP 0.60x (0.54x), 1 MP 1.98x (1.88x), 6 MP 3.57x (3.07x), 12 MP 3.86x (3.13x). Below about 1 MP the GPU loses: each operation is a few kernel launches and a wait. `to_gray` and `sharpen` never win on their own (OpenCV's versions are memory-bound SIMD); they have GPU versions only so that a pipeline does not leave the device for them. The guide (`docs/guide/gpu.md`) has the full tables.
+
 What follows from it:
 
 - **Offloading one operation does not pay.** Cheap filters lose once the copies are counted (0.5x to 0.7x); only heavy operations (FFT, Sobel, region labelling) win on their own.
@@ -576,7 +578,7 @@ So the backend is chosen per run, by the user: `ko.run(..., backend="cupy")`, `k
 ### 10.3. How it works
 
 - **`Backend` protocol** (`kiroshi/backend.py`): `name`, `module` (the top-level module of its array type), `xp` (its NumPy-like module), `to_device`, `to_host`, `synchronize`. `NumpyBackend` and `CupyBackend` implement it; `ko.backend.register` adds others. A backend is created on first use, so CuPy is imported only when asked for; asking for one that cannot run raises `BackendUnavailableError` before the run starts.
-- **Moving frames:** `Frame.to(backend)` moves every array (`image`, `mask`, `contour`, `reference`, `extras`). A run moves its input once and returns its output to the host once (`execute_root`); trace frames stay where they were computed and `viz`/`io` copy them to the host. `Frame` accepts arrays of any registered backend (pydantic's `isinstance` check against `numpy.ndarray` is skipped and the validators check the arrays themselves); `freeze` protects NumPy arrays only, since device arrays have no read-only flag.
+- **Moving frames:** `Frame.to(backend)` moves every array (`image`, `mask`, `contour`, `reference`, `extras`, and the arrays inside `meta` values). A run moves its input once and returns its output to the host once (`execute_root`); trace frames stay where they were computed and `viz`/`io` copy them to the host. `Frame` accepts arrays of any registered backend (pydantic's `isinstance` check against `numpy.ndarray` is skipped and the validators check the arrays themselves); `freeze` protects NumPy arrays only, since device arrays have no read-only flag.
 - **Dispatch:** every `ops` function that calls OpenCV is decorated with `device_aware`. Given host arrays it calls the function directly (a type check per argument). Given device arrays it calls the implementation registered for that backend with `implements` (`kiroshi/ops/_cupy/`). If there is none, or it returns `NotImplemented` for these arguments (a gaussian filter with sigma 0, an even morphology size), the operation runs on the CPU: inputs to the host, result back, a `Transfer` recorded, and a `HostFallbackWarning` issued once per operation. A run never fails for lack of a GPU version.
 - **Code for any backend:** functions that only use NumPy take their module from the data (`xp_of(array)`): `frequency`, the `array` helpers, the region selectors built on `components`, `threshold.fixed` and `otsu`, `geometry.crop` and `flip`, `draw.canvas`. They need no GPU version.
 - **Tracing:** each node's fallbacks are collected while it runs (`recording`) and reach observers that implement `on_transfers` (the `Observer` protocol is unchanged): `TraceEvent.transfers`, `Trace.transfers()` and a `transfers` column in `ko.tables.of_trace`. With observers attached, the runtime waits for the GPU at the end of each node, so step times measure the work and not its launch.

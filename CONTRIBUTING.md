@@ -40,6 +40,23 @@ GPU benchmark (`bench/gpu.py`). Without a GPU, `tests/test_backend.py` still cov
 with a fake device (`tests/fakes.py`). A pull request that touches `ops/_cupy` or `backend.py` should say
 which GPU it was tested on.
 
+### Adding a GPU version of an operation
+
+1. Measure first: add a case to `bench/gpu.py` and check with `just bench --only <name>` that the GPU wins
+   once the data is there. An operation that does not win (CuPy's median filter, for example) is better
+   left to the CPU fallback.
+2. Write it in `src/kiroshi/ops/_cupy/<module>.py` with `@implements(ops.<module>.<function>)`. It receives
+   the same arguments, already on the GPU, and returns `NotImplemented` for any argument it does not
+   reproduce exactly (dtypes, sizes, modes), so those fall back to the CPU instead of giving different
+   results.
+3. Reproduce OpenCV's conventions, not SciPy's: kernel sizes, the reflect-101 border (`mode="mirror"`),
+   rounding and saturation for `uint8`, OpenCV's label order. Exact when possible; at most one level on
+   `uint8` when OpenCV computes in fixed point.
+4. The OpenCV function must be decorated with `@device_aware` (every `ops` function that calls OpenCV is).
+   Functions that only use NumPy need no GPU version: take the module from the data with `xp_of(array)`.
+5. Test it in `tests/test_cupy.py` against the CPU result (a row in `CASES`, hypothesis for masks), list it
+   in the table of `docs/guide/gpu.md` and in the changelog.
+
 ## Conventions
 
 - **English** everywhere: code, comments, docs and commit messages.

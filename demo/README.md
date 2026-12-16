@@ -65,6 +65,11 @@ The custom steps declare what they read and write, so `ko.check` verifies the wi
 `--original-size` scores the masks at the images' original size (`ko.Experiment(resolution="input")`),
 as ISIC reports them, instead of at the standardized 1024 px; on 12 images the mean Dice moves from 0.789
 to 0.788.
+`--backend cupy` runs everything on an NVIDIA GPU (see the [GPU guide](https://kiroshi.gventino.com/guide/gpu/)) and `--profile` first writes
+`profile.csv`: every step's time on each available backend, with its CPU fallbacks. For this pipeline the
+table says to stay on the CPU: at 1024 px the images are small, and hair inpainting, the contour and the shape
+measures have no GPU version, so the frame goes back and forth (on an RTX 3060 against 12 CPU threads, about
+0.4x on synthetic lesions). Profiling is how to find that out before running a dataset.
 
 **Checked against the original project:** on the 100 ISIC 2018 validation images, the masks are
 pixel-identical to the PDI pipeline's (mean Dice 0.8243 in both), the shape measures (asymmetry,

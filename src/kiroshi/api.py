@@ -44,7 +44,11 @@ def trace(
     executor: Executor | None = None,
     backend: str | None = None,
 ) -> Trace:
-    """Runs `node` and returns the full execution tree (including steps inside nested machines)."""
+    """Runs `node` and returns the full execution tree (including steps inside nested machines).
+
+    With a `backend` other than NumPy, the events' frames stay on that device and each event lists the
+    operations that fell back to the CPU in `transfers`.
+    """
     recorder = Trace()
     run(node, frame, flags=flags, observers=[recorder], executor=executor, backend=backend)
     return recorder
@@ -82,7 +86,10 @@ def trace_batch(
     progress: bool = False,
     backend: str | None = None,
 ) -> list[Trace]:
-    """One trace per sample, also from worker processes (`ko.tables.step_times` summarises them)."""
+    """One trace per sample, also from worker processes (`ko.tables.step_times` summarises them).
+
+    `backend` (default: the enclosing context's) is passed to each task explicitly, as `run_batch` does.
+    """
     items = list(samples)
     task = partial(_trace_sample, node, _as_flags(flags), _backend(backend))
     return (executor or Serial()).map(task, items, progress_line(len(items), node.name, progress))
